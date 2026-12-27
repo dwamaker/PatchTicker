@@ -1,0 +1,5 @@
+{
+ "library": "A maintained product list decides the library field for {products}: set library to true and start easy_action with \"만들거나 쓰는 소프트웨어나 기기에 들어 있다면\" in Korean and \"If your software or device uses <product>,\" in English. Follow all other rules as usual for the rest of easy_action and every other field.",
+ "os": "A maintained product list decides the library field for {products}: set library to true and start easy_action with \"사용 중인 운영체제에 들어 있다면\" in Korean and \"If your OS includes <product>,\" in English. Follow all other rules as usual for the rest of easy_action and every other field.",
+ "not": "A maintained product list decides the library field for {products}: set library to false, even if distributed through a code registry, and do not start easy_action with either library opening. Follow all other rules as usual for the rest of easy_action and every other field."
+}

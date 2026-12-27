@@ -1,5 +1,5 @@
 {
-  "about": "productKey (web/board.mjs) and product_key (collector/incidents.py) on the same names: the collector keys check/index.json with one, /api/check looks names up with the other.",
+  "about": "productKey (web/board.mjs) and product_key on the same names: the Pipeline keys check/index.json with one, /api/check looks names up with the other.",
   "cases": [
     {"name": "OpenSSH", "key": "openssh"},
     {"name": "  NGINX  ", "key": "nginx"},

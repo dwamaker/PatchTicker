@@ -1,5 +1,5 @@
 {
- "note": "The three groups of .scratch/checks/step4-plan.md from data.patchticker.com pages/ (2026-11-16), with the step 4 keys added by hand as the collector writes them (section 2): cves in view order, cve_scores, kev_cves, top_cve, summary.exploited_cves. Scores are made up; the order follows from them.",
+ "note": "Three groups with the keys the Pipeline writes: cves in view order, cve_scores, kev_cves, top_cve, summary.exploited_cves. Scores are made up; the order follows from them.",
  "groups": [
   {
    "full": {

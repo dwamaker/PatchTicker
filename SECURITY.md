@@ -23,7 +23,7 @@ enough. The answer comes in the same form.
 ## What is in scope
 
 The code in this repository and the site it runs: the page, the Cloudflare Pages Functions (Incident pages, feeds,
-`/api/check`) and the collector. The data comes from public sources; a mistake in a source is not a vulnerability
+`/api/check`) and the Pipeline that collects, summarizes and publishes. The data comes from public sources; a mistake in a source is not a vulnerability
 here.
 
 ---
@@ -50,4 +50,4 @@ here.
 ### 범위
 
 이 저장소의 코드와 그것으로 돌아가는 사이트입니다. 페이지, Cloudflare Pages Functions(사건 페이지, RSS, `/api/check`),
-수집기가 해당합니다. 데이터는 공개 출처에서 오므로, 출처의 오류는 이곳의 취약점이 아닙니다.
+수집·요약·게시 프로그램이 해당합니다. 데이터는 공개 출처에서 오므로, 출처의 오류는 이곳의 취약점이 아닙니다.

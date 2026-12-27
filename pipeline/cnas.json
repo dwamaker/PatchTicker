@@ -1,0 +1,16 @@
+{
+  "coordinators": {"jpcert": "jvn"},
+  "vendor_cnas": {
+    "hpe": ["Hewlett Packard Enterprise (HPE)"],
+    "absolute": ["Absolute Software", "Absolute Security"],
+    "unisoc": ["Unisoc (Shanghai) Technologies Co., Ltd."],
+    "intel": ["n/a"],
+    "postgresql": ["n/a"],
+    "sap": ["SAP_SE"],
+    "netscaler": ["Citrix", "Citrix NetScaler"],
+    "axis": ["Axis Communications AB"],
+    "octopus": ["Octopus Deploy"],
+    "zoom": ["Zoom Communications"],
+    "cisco": ["Splunk"]
+  }
+}

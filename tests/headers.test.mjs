@@ -1,9 +1,10 @@
-// The Board page's security headers (web/_headers, audit 13 follow-up): the CSP must keep allowing what index.html runs.
+// The Board page's security headers: the CSP must keep allowing what index.html runs.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { withJapanese } from '../web/board.mjs';
+import { PREFS } from '../edge/page.mjs';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n'); // the HTML parser reads CRLF as LF
 const html = read('web/index.html');
@@ -16,7 +17,7 @@ const value = (name) => new RegExp(`^\\s+${name}:\\s*(.+)$`, 'im').exec(headers)
 const csp = Object.fromEntries(value('Content-Security-Policy').split(';').map((d) => d.trim().split(/\s+/)).map(([k, ...v]) => [k, v]));
 const hash = (text) => `'sha256-${createHash('sha256').update(text).digest('base64')}'`;
 
-// Owner, 11-27: the Board's styles are web/board.css, which the Incident, product and list pages link too ('self').
+// The Board's styles are web/board.css, which the Incident, product and list pages link too ('self').
 test('every inline script of index.html is allowed by its hash, its styles are board.css, and nothing else inline is', () => {
   const scripts = [...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
   assert.ok(scripts.length);
@@ -34,16 +35,25 @@ test("the CSP lets the page load its modules, its data hosts and the analytics b
   for (const host of read('web/app.mjs').match(/DATA_URL = [\s\S]*?;/)[0].match(/https:\/\/[a-z.-]+/g)) {
     assert.ok(csp['connect-src'].includes(host), host);
   }
-  assert.ok(csp['connect-src'].includes("'self'")); // vendors.json is a JSON module: connect-src
-  assert.match(html, /<link rel="modulepreload" href="\/vendors\.json" as="json">/); // else it waits for board.mjs (11-10)
+  assert.ok(csp['connect-src'].includes("'self'")); // the local data (/data/) is the page's own origin
+  // The vendor spellings are the vendors.json the Publisher uploads at the data root, the site's own copy gone:
+  // fetched from the data host with the first load's files, and handed to the rules before the saved filter is read
+  assert.doesNotMatch(html, /vendors\.json" as="json"/);
+  assert.match(html, /for \(const n of \[[^\]]*'vendors\.json'/);
+  const app = read('web/app.mjs');
+  assert.ok(app.indexOf("useVendors(await getJson('vendors.json'))") > 0);
+  assert.ok(app.indexOf("useVendors(await getJson('vendors.json'))") < app.indexOf('let filter = loadFilter()'));
+  // a failed vendors read stops the first load, so the Board shows its load error and draws no rows it cannot name
+  assert.match(app, /async function main\(\) \{\s*render\(\);\s*try \{\s*(\/\/[^\n]*\n\s*)*if \(loadError\) throw new Error\(loadError\);/);
   assert.ok(csp['img-src'].includes("'self'")); // favicon.svg
+  assert.deepEqual(csp['font-src'], ["'self'"]); // board.css's self-hosted Pretendard, from no other host
   assert.deepEqual(csp['frame-ancestors'], ["'none'"]);
   assert.equal(value('X-Content-Type-Options'), 'nosniff');
   assert.equal(value('Referrer-Policy'), 'strict-origin-when-cross-origin');
   assert.equal(value('Permissions-Policy'), 'camera=(), microphone=(), geolocation=()');
 });
 
-test("the inline script starts the first load's four files, and getJson takes each once; main drops the rest", async () => {
+test("the inline script starts the first load's five files, and getJson takes each once; main drops the rest", async () => {
   const vm = await import('node:vm');
   const calls = [];
   const limits = {};
@@ -59,22 +69,22 @@ test("the inline script starts the first load's four files, and getJson takes ea
   // no storage the first-visit line is not drawn (pr-off), as app.mjs's primerOpen = !stored(SAVED_GUIDE, true)
   assert.deepEqual(added.filter((c) => c !== 'cn-off'), ['js', 'pr-off']);
   assert.equal(ctx.document.documentElement.lang, 'ko'); // the notice paints in the visitor's language
-  assert.deepEqual(Object.keys(ctx.vrEarly).sort(), ['/data/board/products.json', '/data/board/rows.json', '/data/index.json', '/data/status.json']);
+  assert.deepEqual(Object.keys(ctx.vrEarly).sort(), ['/data/board/products.json', '/data/board/rows.json', '/data/index.json', '/data/status.json', '/data/vendors.json']);
   const app = read('web/app.mjs');
   const getJson = vm.runInContext(`const DATA_URL = '/data/'; ${app.match(/const SLOW_MS[\s\S]*?\n\};/)[0]} getJson`, ctx);
   assert.equal((await getJson('status.json')).n, 2); // the page-start fetch
-  assert.equal((await getJson('status.json')).n, 5); // asked again
+  assert.equal((await getJson('status.json')).n, 6); // asked again
   await getJson('board/recent.json');
-  // A request lost as the app closes fails instead of hanging (N4): 15 s for status.json, 2 minutes for the MBs and for
+  // A request lost as the app closes fails instead of hanging: 15 s for status.json, 2 minutes for the MBs and for
   // what main reads only after its modules arrive.
   assert.deepEqual(limits, { '/data/board/rows.json': 120_000, '/data/status.json': 15_000, '/data/index.json': 120_000,
-    '/data/board/products.json': 120_000, '/data/board/recent.json': 120_000 });
+    '/data/board/products.json': 120_000, '/data/vendors.json': 120_000, '/data/board/recent.json': 120_000 });
   assert.match(app.match(/async function main\(\)[\s\S]*?await first;/)[0], /getJson\('board\/products\.json'\)[\s\S]*window\.vrEarly = null;/);
-  // The Board draws from the row views; without rows.json (rollout, a failed fetch) the full week, as before (owner, 11-10).
+  // The Board draws from the row views; without rows.json (rollout, a failed fetch) the full week, as before.
   assert.match(app.match(/async function main\(\)[\s\S]*?await first;/)[0], /getJson\('board\/rows\.json'\)\.catch\(\(\) => getJson\('board\/recent\.json'\)\)/);
 });
 
-test("the inline script draws the first-visit line from the first paint only while the guide is unseen (CLS, 11-17)", async () => {
+test("the inline script draws the first-visit line from the first paint only while the guide is unseen", async () => {
   const vm = await import('node:vm');
   const early = html.match(/<script>([^<]*vrEarly[^<]*)<\/script>/)[1];
   const classes = (saved, hash = '') => {
@@ -88,8 +98,8 @@ test("the inline script draws the first-visit line from the first paint only whi
   assert.ok(classes({ 'vr-guide': 'seen' }).includes('pr-off'));
 });
 
-// Critique 11-17: a Board opened on a product or search filter answers in one line and draws no Highlights, so its
-// loading skeleton draws no Highlight frames either (pf-on), whether the filter comes from the address or was saved.
+// A Board opened on a product or search filter answers in one line and draws no Highlights, so its loading skeleton
+// draws no Highlight frames either (pf-on), whether the filter comes from the address or was saved.
 test('the inline script marks a page that will open on a product or search filter (pf-on)', async () => {
   const vm = await import('node:vm');
   const early = html.match(/<script>([^<]*vrEarly[^<]*)<\/script>/)[1];
@@ -131,7 +141,7 @@ async function liveChecks(extra = {}) {
 }
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
-test('a status check that never answers fails by its time limit and the next check runs; a hidden tab waits, a restored one checks (N4)', async () => {
+test('a status check that never answers fails by its time limit and the next check runs; a hidden tab waits, a restored one checks', async () => {
   const { on, asked, ctx } = await liveChecks({ setTimeout: (f, ms) => setTimeout(f, ms && 5) });
   await on.focus(); // hangs until its time limit aborts it
   await on.focus();
@@ -146,7 +156,7 @@ test('a status check that never answers fails by its time limit and the next che
   assert.equal(asked.length, 3);
 });
 
-test('a request under way when the tab was hidden or the connection dropped is aborted on return and asked again at once (N4)', async () => {
+test('a request under way when the tab was hidden or the connection dropped is aborted on return and asked again at once', async () => {
   const { on, asked, hide, show } = await liveChecks();
   on.focus(); // under way, and never answers
   hide();
@@ -161,7 +171,7 @@ test('a request under way when the tab was hidden or the connection dropped is a
   assert.equal(asked.length, 3);
 });
 
-test('whoever waited on a request aborted on return gets the fresh answer, with no error or fallback in between (N4)', async () => {
+test('whoever waited on a request aborted on return gets the fresh answer, with no error or fallback in between', async () => {
   const { asked, hide, show, run } = await liveChecks();
   const week = run("getJson('board/recent.json')"); // the full week for an open row, say
   hide();
@@ -172,7 +182,7 @@ test('whoever waited on a request aborted on return gets the fresh answer, with 
   assert.deepEqual({ ...await week }, { fresh: true });
 });
 
-test('a request asked while the tab was hidden is aborted on return too, and one asked after the return is not (N4)', async () => {
+test('a request asked while the tab was hidden is aborted on return too, and one asked after the return is not', async () => {
   const { on, asked, hide, show, run } = await liveChecks();
   hide();
   run("getJson('board/rows.json')"); // a check's next step, asked after status.json answered in the background
@@ -182,7 +192,7 @@ test('a request asked while the tab was hidden is aborted on return too, and one
   assert.equal(asked.filter((s) => !s.aborted).length, 2); // rows.json asked again, and the return's check
 });
 
-test('a connection back while the tab is still hidden aborts nothing; the return in view does, once the connection is up (N4)', async () => {
+test('a connection back while the tab is still hidden aborts nothing; the return in view does, once the connection is up', async () => {
   const { on, asked, hide, show, ctx } = await liveChecks();
   on.focus();
   hide();
@@ -201,7 +211,7 @@ test('a connection back while the tab is still hidden aborts nothing; the return
   assert.equal(asked.length, 2);
 });
 
-test("an early first-load answer whose body never arrives is asked again on return, outside index.html's own limit (N4)", async () => {
+test("an early first-load answer whose body never arrives is asked again on return, outside index.html's own limit", async () => {
   const stalled = Promise.resolve({ ok: true, text: () => new Promise(() => {}) });
   const { asked, hide, show, run } = await liveChecks({ window: { vrEarly: { '/data/board/rows.json': stalled } } });
   const rows = run("getJson('board/rows.json')");
@@ -212,7 +222,7 @@ test("an early first-load answer whose body never arrives is asked again on retu
   assert.deepEqual({ ...await rows }, { fresh: true });
 });
 
-test('a time limit that comes due while the tab is hidden waits on, and applies once the tab is in view again (N4)', async () => {
+test('a time limit that comes due while the tab is hidden waits on, and applies once the tab is in view again', async () => {
   const { on, asked, hide, ctx } = await liveChecks({ setTimeout: (f, ms) => setTimeout(f, ms && 5) });
   on.focus();
   hide();
@@ -223,7 +233,7 @@ test('a time limit that comes due while the tab is hidden waits on, and applies 
   assert.equal(asked[0].aborted, true);
 });
 
-test('a request asked after the return is not aborted by a later return event (N4)', async () => {
+test('a request asked after the return is not aborted by a later return event', async () => {
   const { on, asked, hide, show } = await liveChecks();
   on.focus();
   hide();
@@ -236,7 +246,7 @@ test('a request asked after the return is not aborted by a later return event (N
   assert.equal(asked.length, 2);
 });
 
-test('return events arriving together start one check (N4)', async () => {
+test('return events arriving together start one check', async () => {
   const { on, asked, hide, show } = await liveChecks();
   on.focus();
   hide();
@@ -248,7 +258,7 @@ test('return events arriving together start one check (N4)', async () => {
   assert.equal(asked.length, 2);
 });
 
-test('a check lost while the app slept, with no time limit or abort reaching it, is given up once the clock passes the longest working check (N4)', async () => {
+test('a check lost while the app slept, with no time limit or abort reaching it, is given up once the clock passes the longest working check', async () => {
   let clock = 1_000_000;
   const { on, asked } = await liveChecks({ setTimeout() {}, clearTimeout() {}, Date: { now: () => clock } });
   on.focus(); // never answers
@@ -260,12 +270,20 @@ test('a check lost while the app slept, with no time limit or abort reaching it,
   assert.equal(asked.length, 2);
 });
 
-// Owner, 11-17: without a top-level 404.html Pages serves the home page with 200 for every unknown path (scanners'
-// probes counted as visits, soft 404s). The 404 page runs no script and its one style block is allowed by its hash,
-// beside index.html's, in the same /* CSP (one more hash in style-src rather than a second rule or 'unsafe-inline').
-test('404.html is small, in both languages, runs no script, and its style is allowed by the static CSP', () => {
+// Without a top-level 404.html Pages serves the home page with 200 for every unknown path (scanners' probes counted
+// as visits, soft 404s). The 404 page's one style block is allowed by its hash, beside index.html's, in the same /*
+// CSP (one more hash in style-src rather than a second rule or 'unsafe-inline'). Its one script is the other pages'
+// stored-theme script, after both theme-color metas, allowed by its hash too.
+test('404.html is small, in both languages, runs only the stored-theme script, and its inline blocks are allowed by the static CSP', () => {
   const page = read('web/404.html');
-  assert.doesNotMatch(page, /<script/i);
+  const scripts = [...page.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  assert.deepEqual(scripts, [PREFS]);
+  assert.ok(csp['script-src'].includes(hash(PREFS)), `script-src lacks ${hash(PREFS)}`);
+  const head = page.split('</head>')[0];
+  const at = head.indexOf('<script>');
+  assert.ok(head.lastIndexOf('name="theme-color"') < at && at < head.indexOf('<link rel="stylesheet" href="/board.css">'));
+  assert.match(head, /<meta name="theme-color" content="#f4f5f7" media="\(prefers-color-scheme: light\)">/);
+  assert.match(head, /<meta name="theme-color" content="#121417" media="\(prefers-color-scheme: dark\)">/);
   assert.doesNotMatch(page, /\son[a-z]+=|\sstyle=/i);
   const styles = [...page.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]);
   assert.equal(styles.length, 1);
@@ -278,10 +296,10 @@ test('404.html is small, in both languages, runs no script, and its style is all
   assert.ok(Buffer.byteLength(page) < 6000, `${Buffer.byteLength(page)} bytes`);
 });
 
-// Owner, 11-17: an API catalog as RFC 9727 defines it: a Linkset (RFC 9264) at /.well-known/api-catalog, served as
-// application/linkset+json with the RFC's profile, and a Link header with rel="api-catalog" so a HEAD finds it too
-// (section 2). One API, /api/check; llms.txt is its documentation, `service-doc` (RFC 8631: for people to read; a
-// `service-desc` would be a machine description such as OpenAPI, which does not exist).
+// An API catalog as RFC 9727 defines it: a Linkset (RFC 9264) at /.well-known/api-catalog, served as
+// application/linkset+json with the RFC's profile, and a Link header with rel="api-catalog" so a HEAD finds it too.
+// One API, /api/check; llms.txt is its documentation, `service-doc` (RFC 8631: for people to read; a `service-desc`
+// would be a machine description such as OpenAPI, which does not exist).
 test('the API catalog lists /api/check with llms.txt as its documentation, served as a linkset with its Link header', () => {
   const catalog = JSON.parse(read('web/.well-known/api-catalog'));
   assert.deepEqual(catalog, { linkset: [{ anchor: 'https://patchticker.com/api/check',
@@ -296,7 +314,7 @@ test('the API catalog lists /api/check with llms.txt as its documentation, serve
 test('the Highlights header says shown/total, spoken as a sentence, and one number when all are shown', async () => {
   const vm = await import('node:vm');
   const app = read('web/app.mjs');
-  const said = [...app.matchAll(/ pinShown: (\([^)]*\) => `[^`]*`)/g)].map((m) => vm.runInNewContext(m[1])(4, 20));
+  const said = [...app.matchAll(/ pinShown: (\([^)]*\) => `[^`]*`)/g)].map((m) => vm.runInNewContext(m[1], { num: String })(4, 20)); // num: board.mjs's count writer
   assert.deepEqual(said, ['20건 중 4건 표시', '4 of 20 shown', '20件中4件を表示']);
   const el = (tag, cls, text) => ({ cls, text, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } });
   const pinCount = vm.runInNewContext(`(${app.match(/function pinCount[\s\S]*?\n\}/)[0]})`,
@@ -308,8 +326,8 @@ test('the Highlights header says shown/total, spoken as a sentence, and one numb
   }
 });
 
-// Owner 11-28, Gemini review: / is the Korean Board and /en/ the English one for a visitor with no saved choice (a
-// search engine), a Japanese browser at / aside; a saved choice of the other address goes there, keeping the hash.
+// / is the Korean Board and /en/ the English one for a visitor with no saved choice (a search engine), a Japanese
+// browser at / aside; a saved choice of the other address goes there, keeping the hash.
 test('the head script draws / in Korean and /en/ in English, and a saved choice goes to its own address', async () => {
   const vm = await import('node:vm');
   const html = read('web/index.html');

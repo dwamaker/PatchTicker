@@ -1,0 +1,306 @@
+{
+  "type": "object",
+  "properties": {
+    "library": {
+      "type": "boolean"
+    },
+    "ko": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "easy_conditions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "mitigation": {
+          "type": "string"
+        },
+        "easy": {
+          "type": "string"
+        },
+        "easy_title": {
+          "type": "string"
+        },
+        "easy_action": {
+          "type": "string"
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "command_for": {
+          "type": "string"
+        },
+        "stopgap_then": {
+          "type": "string"
+        },
+        "cve_lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "cve": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "cve",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "title",
+        "summary",
+        "conditions",
+        "easy_conditions",
+        "mitigation",
+        "easy",
+        "easy_title",
+        "easy_action",
+        "names",
+        "command_for",
+        "stopgap_then",
+        "cve_lines"
+      ],
+      "additionalProperties": false
+    },
+    "en": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "easy_conditions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "mitigation": {
+          "type": "string"
+        },
+        "easy": {
+          "type": "string"
+        },
+        "easy_title": {
+          "type": "string"
+        },
+        "easy_action": {
+          "type": "string"
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "command_for": {
+          "type": "string"
+        },
+        "stopgap_then": {
+          "type": "string"
+        },
+        "cve_lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "cve": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "cve",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "title",
+        "summary",
+        "conditions",
+        "easy_conditions",
+        "mitigation",
+        "easy",
+        "easy_title",
+        "easy_action",
+        "names",
+        "command_for",
+        "stopgap_then",
+        "cve_lines"
+      ],
+      "additionalProperties": false
+    },
+    "products": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "lead": {
+      "type": "string"
+    },
+    "fixed": {
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "stopgap": {
+      "type": "string"
+    },
+    "devices": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "fixes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "for": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "devices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "for",
+          "version",
+          "devices"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "incident": {
+      "type": "boolean"
+    },
+    "platforms": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "Windows",
+          "macOS",
+          "Linux",
+          "Android",
+          "iOS"
+        ]
+      }
+    },
+    "stopgap_file": {
+      "type": "string"
+    },
+    "exploited": {
+      "type": "boolean"
+    },
+    "exploited_source": {
+      "type": "string"
+    },
+    "exploited_cves": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "poc_public": {
+      "type": "boolean"
+    },
+    "partly_fixed": {
+      "type": "boolean"
+    },
+    "widely_used": {
+      "type": "boolean"
+    },
+    "titles_ko": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "title"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "same_as": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "library",
+    "ko",
+    "en",
+    "products",
+    "lead",
+    "fixed",
+    "command",
+    "stopgap",
+    "devices",
+    "fixes",
+    "incident",
+    "platforms",
+    "stopgap_file",
+    "titles_ko",
+    "exploited",
+    "exploited_source",
+    "exploited_cves",
+    "poc_public",
+    "partly_fixed",
+    "widely_used",
+    "same_as"
+  ],
+  "additionalProperties": false
+}

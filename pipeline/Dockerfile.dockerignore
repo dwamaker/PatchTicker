@@ -1,0 +1,8 @@
+# What goes into the Fetcher image: the pipeline package and nothing else.
+*
+!pipeline/
+**/__pycache__
+pipeline/*.env
+pipeline/data/
+pipeline/*.sqlite*
+pipeline/log/

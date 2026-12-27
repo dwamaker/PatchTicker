@@ -1,5 +1,5 @@
 {
-  "note": "riskLevel/searchWorthy (web/board.mjs) and risk_level/search_worthy (collector/incidents.py) must agree on every case.",
+  "note": "riskLevel/searchWorthy (web/board.mjs) and risk_level/search_worthy must agree on every case.",
   "cases": [
     {"incident": {"id": "CVE-2026-1", "cves": ["CVE-2026-1"], "cvss": 9.8, "summary": {"incident": true}}, "risk": "highest", "search_worthy": true},
     {"incident": {"id": "CVE-2026-2", "cves": ["CVE-2026-2"], "cvss": 7.0, "summary": {"incident": true}}, "risk": "high", "search_worthy": true},
@@ -19,5 +19,5 @@
     {"incident": {"id": "sev:critical-scored-low", "cves": ["CVE-2026-9503"], "cvss": 5.0, "summary": {"incident": true, "severity": "critical", "severity_source": "https://www.synology.com/en-global/security/advisory/Synology_SA_26_21"}}, "risk": "notice", "search_worthy": false},
     {"incident": {"id": "sev:critical-no-source", "cves": ["CVE-2026-9504"], "summary": {"incident": true, "severity": "critical", "severity_source": ""}}, "risk": "notice", "search_worthy": false}
   ],
-  "severity_note": "sev:* (owner, 11-19): with no CVSS score, the official advisory's severity word (summary.severity with its severity_source) sets a provisional level, Critical the highest and High the high one; medium changes nothing, a score always wins, and no source means no level."
+  "severity_note": "sev:*: with no CVSS score, the official advisory's severity word (summary.severity with its severity_source) sets a provisional level, Critical the highest and High the high one; medium changes nothing, a score always wins, and no source means no level."
 }

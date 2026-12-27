@@ -1,0 +1,45 @@
+# The words that let a Hacker News story through to the Processor. Kept by hand; read when the Processor starts.
+#
+# A story that names a CVE, or links an article of a news Source or an address an Incident holds, is taken without
+# this list. Any other story is taken only when its title or its link has one of these words, and is dropped
+# otherwise. A taken story is not yet on the Board: its Summary says whether it is an Incident.
+#
+# One word or phrase a line. Any case. It counts where a word starts ("exploit" also finds "exploited", "rce" does
+# not find "source", "security" does not find "cybersecurity"). A space in a phrase also finds a hyphen ("supply
+# chain" finds "supply-chain"). In double quotes a word is that word and no longer one ("hack" in quotes does not
+# find "hacker" or "hackathon"). A line that starts with # is a note.
+vulnerab
+exploit
+rce
+0-day
+0day
+zero-day
+zeroday
+backdoor
+bypass
+privilege escalation
+remote code
+malware
+ransomware
+breach
+compromis
+hijack
+supply chain
+advisory
+security
+cybersecurity
+loophole
+"hack"
+hacked
+"hackers"
+hacking
+"hacks"
+leak
+attack
+cyberattack
+spyware
+phish
+botnet
+buffer overflow
+infostealer
+trojan

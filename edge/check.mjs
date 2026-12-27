@@ -1,9 +1,9 @@
-// GET /api/check (owner, 11-11): "which Incidents touch the products I run?", for agents. A Function has about 10 ms
-// of CPU, too little for a month file, so the collector writes check/index.json (normalized name -> product slugs) and
-// one small check/p/<slug>.json per Product (collector/checks.py); this reads the index and the asked Products only.
-// Nothing about a request is logged or stored, and the edge cache is not used, so asked names are kept nowhere.
+// GET /api/check: "which Incidents touch the products I run?", for agents. A Function has about 10 ms of CPU, too
+// little for a month file, so the Pipeline writes check/index.json (normalized name -> product slugs) and one small
+// check/p/<slug>.json per Product; this reads the index and the asked Products only. Nothing about a request is
+// logged or stored, and the edge cache is not used, so asked names are kept nowhere.
 import { productKey, SEARCH_ALIASES } from '../web/board.mjs';
-import { readJson } from './shared.mjs';
+import { readJson, readVendors } from './shared.mjs';
 
 const MAX_NAMES = 30;
 export const MAX_DOCS = 40; // product documents read for one request (also the products feed, edge/feed.mjs)
@@ -12,7 +12,7 @@ export const LEVELS = ['notice', 'high', 'highest'];
 const MAYBE_MAX = 10; // unmatched names one request sends to the model
 const MAYBE_WAIT = 5000; // ms the model gets before it is given up
 const MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
-// Owner, 11-11, measured on 40 typed names: asked only for the official English name, the model read about 37 right.
+// Asked only for the official English name, the model read about 37 right.
 const SYSTEM = 'You name software and hardware products. The user gives a JSON array of names as people type them: Korean transliterations, abbreviations, nicknames, typos, or a product with extra words. Answer with a JSON object {"names": [...]} holding one string per input, in order: the product\'s official English name as its vendor writes it, without the vendor\'s company name unless it is part of the product name; two products separated by \' | \' if it could be either; "NONE" if it is not a product you know.';
 const NOTE = 'Summaries are AI-written from the sources; check the linked advisory before acting. No request data is stored. '
   + 'Names that match nothing are read by a language model on Cloudflare Workers AI to guess the product (the `maybe` list); verify `matched` before relying on it.';
@@ -21,7 +21,8 @@ const HEADERS = { 'content-type': 'application/json; charset=utf-8', 'access-con
 
 const json = (body, status = 200, more = {}) => new Response(JSON.stringify(body), { status, headers: { ...HEADERS, ...more } });
 export const error = (text, status = 400, more = {}) => json({ error: text }, status, more);
-// No index yet (the collector not deployed) or a store that cannot be read: never kept, so the next request tries again.
+// No index yet (the Pipeline not deployed) or a store that cannot be read: never kept, so the next request tries
+// again.
 export const down = () => error('The product check is unavailable right now; try again in 10 minutes.', 503, { 'cache-control': 'no-store', 'retry-after': '600' });
 
 // The query's names, days and min, or the 400's text.
@@ -35,10 +36,10 @@ export function readQuery(params) {
   return { names, days: +days, min };
 }
 
-// Which product slugs each asked name stands for: its exact key; else its alias's English names (SEARCH_ALIASES, owner
-// 11-11: 크롬 is Chrome), each by its exact key or broadly; else (broad) the keys that start with it and a space, the first
-// BROAD_MAX Products of them by key. One pass over the index serves every name and alias name that missed. The products
-// feed (edge/feed.mjs) matches by this too, without the model.
+// Which product slugs each asked name stands for: its exact key; else its alias's English names, each by its exact
+// key or broadly; else (broad) the keys that start with it and a space, the first BROAD_MAX Products of them by key.
+// One pass over the index serves every name and alias name that missed. The products feed (edge/feed.mjs) matches by
+// this too, without the model.
 export function lookUp(index, names) {
   const keys = names.map(productKey);
   const has = (k) => Object.hasOwn(index, k);
@@ -102,8 +103,9 @@ const byRisk = (a, b) => (b.exploited - a.exploited) || (LEVELS.indexOf(b.level)
 
 // ai: the Workers AI binding, or undefined to answer without guesses.
 async function answer(bucket, query, now, ai) {
+  // the vendors first: an asked name is keyed with them, as the Publisher keyed the index
   const [index, status] = await Promise.all([readJson(bucket, 'check/index.json'),
-    readJson(bucket, 'status.json').catch(() => null)]);
+    readJson(bucket, 'status.json').catch(() => null), readVendors(bucket)]);
   if (!index) return down();
   const since = new Date(now - query.days * 86400000).toISOString().replace('.000', '');
   const least = LEVELS.indexOf(query.min);
@@ -111,8 +113,8 @@ async function answer(bucket, query, now, ai) {
   // One products or maybe entry; label is { alias } or { read_as }.
   const entry = async (asked, label, match) => {
     const slugs = match.slugs.filter((s) => docs.has(s) || (docs.size < MAX_DOCS && docs.set(s, readJson(bucket, `check/p/${s}.json`))));
-    // A document deleted since the index, or a redirect ({moved}, collector/checks.py moved_docs) an index of the cycle
-    // before may still name for a moment: skipped.
+    // A document deleted since the index, or a redirect an index of the cycle before may still name for a moment:
+    // skipped.
     const read = (await Promise.all(slugs.map((s) => docs.get(s)))).filter((d) => Array.isArray(d?.incidents));
     const seen = new Map();
     for (const doc of read) for (const i of doc.incidents) if (i.first_seen >= since && LEVELS.indexOf(i.level) >= least) seen.set(i.id, i);
@@ -135,8 +137,8 @@ async function answer(bucket, query, now, ai) {
     const tried = sent.map((n, k) => guesses(read[k]));
     const starts = startsOf(index, tried.flat().map(productKey)); // a second pass over the index only when a guess is no exact key
     const has = (k) => Object.hasOwn(index, k);
-    // Owner, 11-11 (measured: "Jellyfin Server", "Android 15"): a model name that found nothing, exactly or broadly, is
-    // tried once without its last word, as an exact key only. Then a name that adds nothing to the asked one is dropped.
+    // A model name that found nothing, exactly or broadly, is tried once without its last word, as an exact key only.
+    // Then a name that adds nothing to the asked one is dropped.
     const shorter = (key, at = key.lastIndexOf(' ')) => (!has(key) && !starts.has(key) && at > 0 && has(key.slice(0, at)) ? key.slice(0, at) : key);
     for (const [k, n] of sent.entries()) {
       const own = productKey(query.names[n]);

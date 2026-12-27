@@ -1,0 +1,408 @@
+{
+ "head": "Your previous reply for this Incident was rejected: {reason}.",
+ "library_kept": "Because library is true, keep your exact Korean and English library opening in easy_action and end with its matching tail while fixing the issue above.",
+ "library_list": {
+  "library": "Set library to true, rewrite easy_action to start with \"만들거나 쓰는 소프트웨어나 기기에 들어 있다면\" in Korean and \"If your software or device uses <product>,\" in English, end easy_action with the matching tail, and keep all other rules intact.",
+  "os": "Set library to true, rewrite easy_action to start with \"사용 중인 운영체제에 들어 있다면\" in Korean and \"If your OS includes <product>,\" in English, end easy_action with the matching tail, and keep all other rules intact.",
+  "not": "Set library to false, rewrite easy_action in both languages without either library opening, and keep all other rules intact."
+ },
+ "sentences": [
+  {
+   "key": "text in another script",
+   "end": false,
+   "sentence": " Write Korean in Korean and English in English; leave out the word in another script unless the input writes that exact name."
+  },
+  {
+   "key": " in Korean only",
+   "end": true,
+   "sentence": " Write the same facts in Korean and in English: fill a field in both languages or in neither, and write the Korean text in Korean."
+  },
+  {
+   "key": " in English only",
+   "end": true,
+   "sentence": " Write the same facts in Korean and in English: fill a field in both languages or in neither, and write the Korean text in Korean."
+  },
+  {
+   "key": " is not in Korean",
+   "end": true,
+   "sentence": " Write the same facts in Korean and in English: fill a field in both languages or in neither, and write the Korean text in Korean."
+  },
+  {
+   "key": "a version stands in one language only",
+   "end": false,
+   "sentence": " Write the same facts and versions in Korean and in English: name every version in both languages, exactly as the input writes it."
+  },
+  {
+   "key": "Korean wording",
+   "end": false,
+   "sentence": " In Korean, call the sources 출처, a fixed version 수정 버전 and the vendor 제조사."
+  },
+  {
+   "key": "an English range word in Korean",
+   "end": false,
+   "sentence": " In Korean, write a version range in Korean (\"1.0.0~1.0.4\", \"1.0.5 미만\", \"1.0.4 이하\", \"1.0.5 이상\"), never with through, to, prior to, before or and earlier."
+  },
+  {
+   "key": "a fixes entry is named after an affected build: ",
+   "end": false,
+   "sentence": " A `fixes` entry's `for` names the product line (\"Oracle Java SE 8\"), never an affected build; the fixed version goes under `version`."
+  },
+  {
+   "key": "a fixed version the stored Summary had is missing: ",
+   "end": false,
+   "sentence": " The entry shown today names that version and the input mentions it: check the input again before you drop it. Keep it in `fixed` or `fixes` (with its product line) where a source gives it as a fix for a CVE here; where a source only recommends it, name it in the mitigation, not in `fixed`."
+  },
+  {
+   "key": "a CVE record's text calls ",
+   "end": false,
+   "sentence": " The CVE record's own text calls that version affected, so it is not a fixed version: in `fixed` and `fixes` name only a version a source says fixes the flaw, such as the one the record recommends upgrading to."
+  },
+  {
+   "key": "fixed version ",
+   "end": false,
+   "sentence": " A version below that bound is still affected. In `fixed` and `fixes` name only a fixed version the input itself writes; when the input names none at or above the bound, leave `fixed` empty and never write the bound yourself. A distribution's package version (Red Hat's 1.16.1-8.el8_10) goes only under `fixes`, with the distribution in `for`."
+  },
+  {
+   "key": "numbers not in the input",
+   "end": false,
+   "sentence": " Write every number and version exactly as the input writes it: never shorten or round one (not 10.86 for 10.86.51, not 4.2 for 4.2.16), never add one the input does not have, and use the same numbers in Korean and English."
+  },
+  {
+   "key": "Korean and English numbers differ",
+   "end": false,
+   "sentence": " Write every number and version exactly as the input writes it: never shorten or round one (not 10.86 for 10.86.51, not 4.2 for 4.2.16), never add one the input does not have, and use the same numbers in Korean and English."
+  },
+  {
+   "key": "jargon in the Easy view",
+   "end": false,
+   "sentence": " In easy, easy_title, easy_action and easy_conditions, say in everyday words what those terms mean; a word of the product's own name may stay."
+  },
+  {
+   "key": "stopgap step missing",
+   "end": false,
+   "sentence": " When the mitigation says a restart or reload must follow the stopgap, write that step in stopgap_then in both languages."
+  },
+  {
+   "key": "stopgap empty while mitigation names a setting or command",
+   "end": false,
+   "sentence": " Your mitigation appears to name a stopgap setting or command while stopgap is empty: if a source gives a setting or command as a stopgap, copy it character for character into stopgap; if the sources give only a description with no setting or command, leave stopgap empty and do not invent one."
+  },
+  {
+   "key": "stopgap not found character for character in the sources",
+   "end": false,
+   "sentence": " Copy the setting or command into stopgap character for character from a source, or leave stopgap empty when no source gives one, and do not drop the step from mitigation."
+  },
+  {
+   "key": "Easy action disagrees with the mitigation",
+   "end": false,
+   "sentence": " Make easy_action agree with mitigation: name only a version fixed, fixes, or mitigation names, in both languages, never say to update now when no fix is out yet, never say to update at all or wait for a fix when the flaw will not be fixed, and when fixed, fixes, or mitigation names a fixed version do not tell readers to wait for a fix (except for lines mitigation says have no fix yet, or an OS library whose OS vendor update is not yet out): for a product say to update to that version now; when library is true keep the library opening and use its fixed-version tail (or the OS update tail without the upstream version)."
+  },
+  {
+   "key": "unbalanced brackets or quotes",
+   "end": false,
+   "sentence": " Write each title as one whole phrase: close every bracket and quote, or leave them out."
+  },
+  {
+   "key": "a group's summary says who is not affected: move it to conditions with its CVE ids",
+   "end": false,
+   "sentence": " In a group, title, summary, easy and easy_title say nothing of who is not affected: such a limit goes only into conditions, opening with the ids of the CVEs it holds for."
+  },
+  {
+   "key": "a group with no fixed version says a release fixes its other flaws",
+   "end": false,
+   "sentence": " When fixed and fixes are empty and there is no fix, say by kind what other flaws the group holds, never that a release or an update fixes them."
+  },
+  {
+   "key": "a group's mitigation calls the update the only fix for CVEs whose records give a workaround",
+   "end": false,
+   "sentence": " The sources give a workaround for other CVEs in the group too: in both languages, put each workaround in mitigation as a direct command beside the CVE ids it covers (Korean ending \"…세요.\"), and call the update the only fix only for CVEs whose sources give no workaround."
+  },
+  {
+   "key": "the review found",
+   "end": false,
+   "sentence": " Make the entry say one thing: every field agrees with every other field and with the language-free fields, Korean states the same facts as English, and a group's title, summary and Easy fields hold for every CVE they speak of. Correct each statement named above; change nothing else."
+  },
+  {
+   "key": "a field name in the text",
+   "end": false,
+   "sentence": " Never write a field name in the text a reader sees: with four or more fixed versions, point at the list below the mitigation (\"아래 목록에서 쓰는 제품의 수정 버전을 확인하세요.\", \"Find your product's fixed version in the list below.\") or say nothing of where."
+  },
+  {
+   "key": "the mitigation lists four or more fixed versions",
+   "end": false,
+   "sentence": " When four or more lines or products have their own fixed version, put every pair in fixes and let mitigation and easy_action name none of those versions: for a product tell readers to update their own product or line to its fixed version; when library is true keep the library opening and use its four-or-more-versions tail (or the OS update tail for an OS library); keep a line with no fix, a stopgap, a restart, or a deadline."
+  },
+  {
+   "key": "a Korean per-CVE line in 해요 style",
+   "end": false,
+   "sentence": " Write every Korean per-CVE line in the 합니다 style of the rest, never 해요."
+  },
+  {
+   "key": "the mitigation asks for a version newer than the bound only of those who run the bound or older",
+   "end": false,
+   "sentence": " When only the bound is known, say once to check that the product runs a version newer than it, with no \"if you run\" before it."
+  },
+  {
+   "key": "the Easy action is no action",
+   "end": false,
+   "sentence": " Make easy_action something the reader can do, never ending on waiting or a check: when no version is fixed (and a fix is not ruled out), first give what mitigation says can be done now and then \"고친 버전이 나오는 대로 업데이트하세요.\" / \"Update as soon as a fixed version is out.\", or only that line when mitigation gives nothing to do now; when the flaw will not be fixed (EOL, EOS, unsupported, retired, discontinued, no longer maintained, or a source says it will not be fixed or the maker will not fix it, plans no fix, declined to fix it, or closed the report without a fix) and a source gives a workaround, migration, or replacement, give only that as an instruction. When library is true, still start easy_action with the library opening (before any step from mitigation) and use that opening's matching tail in place of that update line (with no tail when the flaw will not be fixed). If the flaw will not be fixed and no source gives a workaround, migration, or replacement, use verbatim, alone, with nothing before or after it (no library opening or tail): \"이 문제는 앞으로도 고쳐지지 않아요. 대처법도 없어요.\" / \"This will not be fixed. There is no workaround.\""
+  },
+  {
+   "key": "In easy_action, never combine a \"will not be fixed\" fixed text with any other text",
+   "end": false,
+   "sentence": " In easy_action, never combine the \"will not be fixed\" fixed text with any other text: if a source explicitly gives a workaround, migration, or replacement, give only that instruction (with the library opening when library is true, and no tail); otherwise give only \"이 문제는 앞으로도 고쳐지지 않아요. 대처법도 없어요.\" / \"This will not be fixed. There is no workaround.\" verbatim, alone, with nothing before or after it (no library opening or tail)."
+  },
+  {
+   "key": "mitigation is the fixed will-not-be-fixed text in one language only",
+   "end": false,
+   "sentence": " Make the mitigation say the same in both languages: if a source explicitly gives a workaround, migration or replacement, put only that as a command after \"이 문제는 앞으로도 고쳐지지 않습니다.\" / \"This will not be fixed.\" in both; otherwise use \"이 문제는 앞으로도 고쳐지지 않습니다. 대처법도 없습니다.\" / \"This will not be fixed. There is no workaround.\" word for word in both."
+  },
+  {
+   "key": "mitigation waits for a fix after the will-not-be-fixed opening",
+   "end": false,
+   "sentence": " Take the wait or update line out of the mitigation: after \"이 문제는 앞으로도 고쳐지지 않습니다.\" / \"This will not be fixed.\" put only a source's explicit workaround, migration or replacement as a command, or make the entire mitigation \"이 문제는 앞으로도 고쳐지지 않습니다. 대처법도 없습니다.\" / \"This will not be fixed. There is no workaround.\" word for word; or if a fix is still expected, open with \"수정 버전은 아직 없습니다.\" / \"There is no fix yet.\" instead."
+  },
+  {
+   "key": "mitigation opens with no fix yet while a source says it will not be fixed",
+   "end": false,
+   "sentence": " Open mitigation with \"이 문제는 앞으로도 고쳐지지 않습니다.\" / \"This will not be fixed.\" instead, followed only by a source's explicit workaround, migration or replacement as a direct command (or verbatim \"대처법도 없습니다.\" / \"There is no workaround.\" when no source gives one), with no wait or update line; keep \"수정 버전은 아직 없습니다.\" / \"There is no fix yet.\" only if a source says a fix is still coming."
+  },
+  {
+   "key": "the mitigation opens with none of the no-fix sentences while nothing is fixed",
+   "end": false,
+   "sentence": " If a source names a fixed version, put it in fixed or fixes and say in mitigation to update to it. Otherwise begin mitigation with exactly one of these sentences, word for word: \"이 문제는 앞으로도 고쳐지지 않습니다.\" / \"This will not be fixed.\" when a source says the flaw will not be fixed (EOL, EOS, unsupported, retired, discontinued, no longer maintained, or the maker will not fix it); \"수정 버전은 아직 없습니다.\" / \"There is no fix yet.\" when a source says there is no fix yet; otherwise \"수정 버전을 밝힌 출처가 아직 없습니다.\" / \"No source names a fixed version yet.\" After it, keep the steps a source gives, as direct commands."
+  },
+  {
+   "key": "the mitigation adds words that are no step after its sentence that no source names a fixed version",
+   "end": false,
+   "sentence": " After \"수정 버전을 밝힌 출처가 아직 없습니다.\" / \"No source names a fixed version yet.\" put only a step a source gives the reader, as a direct command (in Korean ending \"…세요.\"), never the affected versions, what became of a fix, or any other statement; with no such step, send that sentence alone as the whole mitigation, in both languages."
+  },
+  {
+   "key": "mitigation is the fixed will-not-be-fixed text while stopgap is not empty",
+   "end": false,
+   "sentence": " In mitigation, keep \"이 문제는 앞으로도 고쳐지지 않습니다.\" / \"This will not be fixed.\" and put a source's workaround, migration or replacement after it as a direct command in both languages in place of \"대처법도 없습니다.\" / \"There is no workaround.\"; or, if no source gives one, leave stopgap empty."
+  },
+  {
+   "key": "mitigation reports the maker's advice after the will-not-be-fixed opening instead of a direct command",
+   "end": false,
+   "sentence": " After \"이 문제는 앞으로도 고쳐지지 않습니다.\" / \"This will not be fixed.\" in mitigation, give the workaround, migration or replacement as a direct command to the reader (Korean ending \"…세요.\"), never with the maker or a source as the subject and never with \"recommends\", \"advises\", \"권장\" or \"권고\"."
+  },
+  {
+   "key": "library is true but easy_action does not start with the same library opening in both languages",
+   "end": false,
+   "sentence": " Keep library true (do not change library to false to pass this check): start both Korean and English easy_action with the same one of the two library openings, copied verbatim with no added or changed words, using the product's actual name in place of <product> (never \"it\" or \"this\"), place any present step from mitigation right after the opening, and end with that opening's matching tail (or only the workaround, migration, or replacement after the opening when mitigation says the flaw will not be fixed)."
+  },
+  {
+   "key": "library is false but easy_action starts with a library opening",
+   "end": false,
+   "sentence": " If the rule for library says true for this product, set library to true and use the same library opening and its matching tail in both Korean and English easy_action; otherwise keep library as false and rewrite easy_action without any library opening."
+  },
+  {
+   "key": "the mitigation says no source names a fixed version, yet names one",
+   "end": false,
+   "sentence": " A version given as the one to run or update to is a fixed version: when a source or a CVE record's fixed_per_record gives it, put it in fixed or fixes and say to update to it, in both languages; say no source names a fixed version only when none does."
+  },
+  {
+   "key": "fixed names a version, yet a field is empty",
+   "end": false,
+   "sentence": " When fixed or fixes names a version, mitigation and easy_action must not be empty in either language: for a product say to update to that version (or to the fixed version for each product or line when four or more are fixed); when library is true start easy_action with the matching library opening and tail (using the OS update tail without the upstream version for an OS library)."
+  },
+  {
+   "key": "Korean text in an English field",
+   "end": false,
+   "sentence": " Write every English field in English; Korean only for a name the input itself writes in Korean."
+  },
+  {
+   "key": "a group's summary says a flaw is exploited without the CVE the input lists as attacked",
+   "end": false,
+   "sentence": " Name the CVE ids of the input's CISA KEV line right beside the words that say a flaw is exploited, in Korean and in English."
+  },
+  {
+   "key": "lead is not an input URL",
+   "end": false,
+   "sentence": " Copy lead exactly from the Mentions list, or leave it empty."
+  },
+  {
+   "key": "cve_lines names a CVE not in the input",
+   "end": false,
+   "sentence": " In cve_lines name only CVEs of the input's Incident line (only those of its \"Per-CVE lines only for:\" line when it has one), copied exactly."
+  },
+  {
+   "key": "stop_reason max_tokens",
+   "end": false,
+   "sentence": " Keep every field as short as the rules say, so the reply ends within its budget."
+  },
+  {
+   "key": "the reply leaves out what the pages give: ",
+   "end": false,
+   "sentence": " Carry every item of the list above, in the summary or the mitigation, in both languages."
+  },
+  {
+   "key": "the Easy view calls the affected version old while no fix exists",
+   "end": false,
+   "sentence": " No version is fixed, so every version the sources name is affected: in the Easy fields say the product is in use, never an old, outdated or not yet updated version."
+  },
+  {
+   "key": "a fixed version is written as the end of the affected range",
+   "end": false,
+   "sentence": " The fixed version is not affected: write the affected range as before it (\"1.25.0 미만\", \"before 1.25.0\"), never as it or older, through it or up to it."
+  },
+  {
+   "key": "a group's summary says one release fixes CVEs the fixes give separate versions",
+   "end": false,
+   "sentence": " The fixes give these CVEs their own versions or commits: never say the same release or one update fixes them at once; say what else the group holds by kind."
+  },
+  {
+   "key": "a source gives a patch to apply (the vendor's patch update, a fix commit or pull request) and the mitigation gives no step",
+   "end": false,
+   "sentence": " A source gives the fix as a patch (the vendor's patch update, or a commit or pull request it was fixed in): after the opening sentence, say in both languages to apply it, named where the source puts it."
+  },
+  {
+   "key": "the mitigation says this will not be fixed while no source says so",
+   "end": false,
+   "sentence": " No source says this flaw will not be fixed (a question or a help heading naming a status says nothing of it): never open with the will-not-be-fixed sentence."
+  },
+  {
+   "key": "the CVE records give each CVE its own fixed version of one product, and fixes writes them as product lines",
+   "end": false,
+   "sentence": " The CVE records give each CVE its own fixed version of one product on one release line: these are not product lines. List each version in fixes for the product and the CVE ids it fixes (\"for\": \"Foo CVE-2026-0001, CVE-2026-0002\"), set fixed to the highest of them, and say in mitigation to update to it or later."
+  },
+  {
+   "key": "the mitigation tells readers to stop using or replace the product while no source says so",
+   "end": false,
+   "sentence": " No source says to stop using or replace this product, and none says it will not be fixed: drop that advice and give only what the sources give to do."
+  },
+  {
+   "key": "Korean text in a fixes line",
+   "end": false,
+   "sentence": " Write each fixes line's \"for\" and devices in English, as the input names them (\"Foo 4.20 line\", never \"Foo 4.20 계열\")."
+  },
+  {
+   "key": "fixed or fixes names a version while the mitigation opens saying there is none",
+   "end": false,
+   "sentence": " fixed or fixes names a version, so the mitigation never opens by saying no source names a fixed version or that there is no fix: begin with the update to the versions the sources name, then name any CVE or line with none confirmed."
+  },
+  {
+   "key": "the mitigation gives a change to the product's own code, which only its developers can make",
+   "end": false,
+   "sentence": " That step changes the product's own code or build (validating or escaping input, calling programs without a shell, compiler protections), which only its developers can do: leave it out, and give only steps readers can take themselves."
+  },
+  {
+   "key": "the mitigation tells readers to keep the product off the internet while no source speaks of network access",
+   "end": false,
+   "sentence": " No source says to keep the product off the internet or away from networks: drop that advice and give only what the sources give to do."
+  },
+  {
+   "key": "incident is false on an input with CVE ids while no source says it is no security flaw",
+   "end": false,
+   "sentence": " On an input with CVE IDs, incident is false only when a source states the CVE is no security flaw (rejected, or disputed as a security flaw). Keep false if a source says so; otherwise set incident true and write the mitigation and the Easy action from the sources, as for any Incident."
+  },
+  {
+   "key": "the mitigation says no source names a fixed version while a source says the maker fixed it on a date",
+   "end": false,
+   "sentence": " A source says the maker already fixed this, with a date. Open the mitigation with that, as the sources say it, with the date (\"The maker says it fixed this on October 28.\"), not with the sentence that no source names a fixed version, and write the Easy action from it."
+  },
+  {
+   "key": "the mitigation says a CVE or product has no confirmed fix while its CVE record gives one",
+   "end": false,
+   "sentence": " Your mitigation says no fix is confirmed for a CVE or product whose CVE record gives one: a version it is fixed before (\"before 2026.3.2121\") or a fixed package in the record's fixed list. Read each CVE record again: give each such CVE or product its fixed version as the record gives it, in fixes and in the mitigation, and say no fix is confirmed only for what no source gives one for."
+  },
+  {
+   "key": "the mitigation says a version and later leave a CVE unfixed while its record fixes it there",
+   "end": false,
+   "sentence": " Your mitigation says a version and the versions after it (\"2026.3.2121 이상에서도\", \"2.4 and later\") leave a CVE unfixed, while that CVE's record fixes it at a version at or above it. Read the CVE record again: say which version fixes that CVE, and say a version does not fix it only for that version itself, in both languages."
+  },
+  {
+   "key": "a CVE's record gives a fixed version the Summary leaves out",
+   "end": false,
+   "sentence": " That CVE's own record gives the fixed versions named in brackets (in its fixed list, its description, or a solution or workaround saying a fix is out), and none of your versions reaches them. When they are the same product's, the version to update to is the higher one that fixes every CVE: give it in fixed or that line's fixes entry and the mitigation. When they are another product's or part's, add them to fixes with that CVE's id and the name the record gives, and say them in the mitigation. In both languages."
+  },
+  {
+   "key": "a condition gives a CVE's affected versions but leaves out one of its record's affected ranges",
+   "end": false,
+   "sentence": " A condition of yours gives a CVE's affected versions but leaves out a range its CVE record lists as affected (\"5.12.7 and below\" where the record also lists 6.0.0 through 6.0.3). Read each CVE record's affected versions again and give every affected range of each CVE the condition names, in conditions and easy_conditions, in both languages."
+  },
+  {
+   "key": "the mitigation tells readers to apply a pull request no source says was merged",
+   "end": false,
+   "sentence": " No source says that pull request was merged: it is open, proposed, or only said to \"close\" the issue, so it is no released fix. Do not tell readers to apply it, in the mitigation or the Easy action, unless a source tells them to."
+  },
+  {
+   "key": "incident is true on an input with no CVE id while the Summary names no security flaw or attack",
+   "end": false,
+   "sentence": " Your Summary names no security flaw or attack. A fault an update causes (freezes, slowdowns, failed installs or boots) and a change to an online service the vendor runs are no security flaw: set incident to false then. Keep incident true only when a source reports a security flaw or an attack in software or a device readers install or run, and say in the title and summary what that flaw or attack is."
+  },
+  {
+   "key": "the Summary names an administrator no source names",
+   "end": false,
+   "sentence": " No source says the attacker or the victim is an administrator: say who only as the sources do, or leave it out (\"악성 페이지를 열면 원치 않는 요청이 사이트로 보내질 수 있습니다.\"), in every field and in both languages."
+  },
+  {
+   "key": "the Summary names a logged-in attacker while no source speaks of login, accounts or roles",
+   "end": false,
+   "sentence": " No source says the attacker must be logged in or have an account or a role: say who can attack only as the sources do, or leave it out (\"이 플러그인을 쓰는 페이지에 악성 스크립트가 심어질 수 있습니다.\"), in every field and in both languages."
+  },
+  {
+   "key": "the Summary names a remote or outside route while no source speaks of a network, the web or requests",
+   "end": false,
+   "sentence": " No source says the attack comes over a network or from outside: say by what route only as the sources do, or leave the route out, in every field and in both languages."
+  },
+  {
+   "key": "the Summary says no login is needed while no source says so",
+   "end": false,
+   "sentence": " No source says the attack works without logging in, without an account or without authentication: say who can attack only as the sources do, or leave it out, in every field and in both languages."
+  },
+  {
+   "key": "the Summary names a kind of cross-site scripting no source names",
+   "end": false,
+   "sentence": " No source says which kind of cross-site scripting this is (stored, reflected or DOM-based): call it cross-site scripting (XSS) with no kind, in every field."
+  },
+  {
+   "key": "a CVE record names the patch to apply and the mitigation leaves it out",
+   "end": false,
+   "sentence": " A CVE record names the patch it recommends applying (\"The identifier of the patch is …\"): in the mitigation, in both languages, say to apply that commit for the CVE ids whose record names it, copied exactly."
+  },
+  {
+   "key": "the Summary reads the attack's name, Exploiting Incorrectly Configured Access Control Security Levels, as a misconfigured site",
+   "end": false,
+   "sentence": " \"Exploiting Incorrectly Configured Access Control Security Levels\" is the name of the kind of attack, which the CVE's issuer writes for every missing authorization check; it says nothing of the reader's settings. Say that the product misses an authorization check, and give no condition on how the site's access settings are configured, in every field and in both languages."
+  },
+  {
+   "key": "the Summary says the site's settings get changed while no source speaks of settings",
+   "end": false,
+   "sentence": " No source says what an attacker changes; none speaks of settings. Say only the kind of flaw in plain words (for a forged request: a logged-in user's browser can be made to send requests the user did not mean), with nothing changed, taken or lost that no source names, in every field and in both languages."
+  },
+  {
+   "key": "the mitigation tells readers to call a function the sources name only as the flaw's condition",
+   "end": false,
+   "sentence": " The sources name that function only as the flaw's condition (the check is skipped unless it is called); none tells readers to call it as a fix or stopgap. Leave the call out of the mitigation, the Easy action and the stopgap in both languages, and say only what the sources give."
+  },
+  {
+   "key": "the mitigation tells readers to keep away from untrusted input while no source gives that step",
+   "end": false,
+   "sentence": " No source tells readers to keep away from untrusted files, archives or input; the sources say only who is exposed. Leave that step out of the mitigation, the Easy action and the stopgap in both languages, and give only the steps a source gives."
+  },
+  {
+   "key": "a condition repeats what a source says a fix needs",
+   "end": false,
+   "sentence": " A source gives that as what a fix needs (\"a patched library is required to address this issue\"), not as what the flaw needs to be exploited. Keep a condition only where a source says exposure needs it; put what a fix needs in the mitigation, in both languages."
+  },
+  {
+   "key": "the summary gives a lower version that only another CVE of the group has",
+   "end": false,
+   "sentence": " That lower version is another CVE's of the group, not the Lead CVE's: give the Lead CVE's affected versions as its own record gives them, and put another CVE's in its own line, in both languages."
+  },
+  {
+   "key": "fixed holds the version of a runtime the flaw depends on, not the product's",
+   "end": false,
+   "sentence": " That version belongs to the runtime the flaw depends on (such as Python), not to the product. Leave fixed and fixes empty unless a source names a fixed version of the product itself; the runtime's version may stay in the mitigation only as a source states it."
+  },
+  {
+   "key": "fixes leaves out a product a source gives a fixed version for",
+   "end": false,
+   "sentence": " A source gives a fixed version for that product, and fixes has no line for it. Add its line to fixes with the version as the source writes it, and keep every other line as it is."
+  }
+ ],
+ "keep_head": "Here is that rejected reply. Send it back as it is, changing only what the rejection above names, in Korean and in English alike. Copy every other field and sentence word for word, and add no step, version or sentence that reply did not have unless the rejection asks for it.",
+ "edit_head": "Here is that rejected reply. Send it back as it is, changing only the sentences listed after it so that each rejected number is written as the input writes it, or left out; for a Korean and English difference you may also change the same field in the other language. Copy every other field and sentence word for word."
+}

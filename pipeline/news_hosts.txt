@@ -1,0 +1,8 @@
+# The hosts whose every page is news to the Summarizer, whoever brought the address: a story's link, a record's
+# reference, a round-up's. Beside them, an address a Source of the kind "news" holds is always news. News makes a
+# candidate, reports attacks (never first hand), ranks below a write-up among the pages, and its fixed version or
+# score is not trusted as a vendor's. Kept by hand; read when the Summarizer starts. A host a line, any case; its
+# subdomains count too. A line that starts with # is a note.
+bleepingcomputer.com
+securityweek.com
+therecord.media

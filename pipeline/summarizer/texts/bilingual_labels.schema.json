@@ -1,0 +1,36 @@
+{
+  "library": {
+    "type": "boolean"
+  },
+  "platforms": {
+    "type": "array",
+    "items": {
+      "type": "string",
+      "enum": [
+        "Windows",
+        "macOS",
+        "Linux",
+        "Android",
+        "iOS"
+      ]
+    }
+  },
+  "poc_public": {
+    "type": "boolean"
+  },
+  "products": {
+    "type": "array",
+    "items": {
+      "type": "string"
+    }
+  },
+  "attack_source": {
+    "type": "string"
+  },
+  "event_date": {
+    "type": "string"
+  },
+  "same_as": {
+    "type": "string"
+  }
+}

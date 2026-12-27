@@ -1,0 +1,202 @@
+{
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "title_ko": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "summary_ko": {
+      "type": "string"
+    },
+    "easy_title": {
+      "type": "string"
+    },
+    "easy_title_ko": {
+      "type": "string"
+    },
+    "easy": {
+      "type": "string"
+    },
+    "easy_ko": {
+      "type": "string"
+    },
+    "conditions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "cves": {
+            "$ref": "#/$defs/words"
+          },
+          "quote": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "ko": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "cves",
+          "quote",
+          "text",
+          "ko"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "updates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "string"
+          },
+          "affected_range": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "released",
+              "planned",
+              "patch_advisory",
+              "commit",
+              "no_fix"
+            ]
+          },
+          "note": {
+            "type": "string"
+          },
+          "ko": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "product",
+          "affected_range",
+          "action",
+          "status",
+          "note",
+          "ko"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "cves": {
+            "$ref": "#/$defs/words"
+          },
+          "timing": {
+            "type": "string",
+            "enum": [
+              "before_update",
+              "until_update",
+              "with_or_after_update",
+              "no_fix"
+            ]
+          },
+          "quote": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "string"
+          },
+          "ko": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "cves",
+          "timing",
+          "quote",
+          "text",
+          "limit",
+          "ko"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "meta": {
+      "type": "object",
+      "properties": {
+        "fixed": {
+          "type": "string"
+        },
+        "fixes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "for": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "for",
+              "version"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "partly_fixed": {
+          "type": "boolean"
+        },
+        "incident": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "fixed",
+        "fixes",
+        "partly_fixed",
+        "incident"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "title",
+    "title_ko",
+    "summary",
+    "summary_ko",
+    "easy_title",
+    "easy_title_ko",
+    "easy",
+    "easy_ko",
+    "conditions",
+    "updates",
+    "steps",
+    "meta"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "words": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

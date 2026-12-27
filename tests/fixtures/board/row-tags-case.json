@@ -1,5 +1,5 @@
 {
- "about": "rowTags in web/board.mjs is the reference; collector/incidents.py row_tags ports it (board/feed-all.json categories).",
+ "about": "What rowTags in web/board.mjs says of each row.",
  "cases": [
   {
    "incident": {

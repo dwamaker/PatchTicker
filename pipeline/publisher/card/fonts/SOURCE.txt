@@ -1,0 +1,10 @@
+Pretendard 1.3.9, the static files of the font's own repository at tag v1.3.9:
+https://github.com/orioncactus/pretendard, packages/pretendard/dist/public/static/
+LICENSE.txt is the font's license (SIL Open Font License 1.1), as the repository ships it.
+
+SHA-256 of each file:
+d39e50e4bb52b4993b6a4eeb821a171254745bd824446af01e1f616b89fface0  Pretendard-Medium.otf     (weight 500)
+c89bc43027dc7cde5726e96223376f8eec09302b2fc1f8147fd5b57cfc376118  Pretendard-SemiBold.otf   (weight 600)
+2e91915fab54df71cc9598ebf608b2bdb54c6fe3c066ac61dff0bc44fca71cc7  Pretendard-Bold.otf       (weight 700)
+c35fe941b7568d52a96010561540e47f9d3948dfde66ba25bc1908233e0a40cd  Pretendard-ExtraBold.otf  (weight 800)
+d31ddd9f2bed32fd7e302a205cf2380ba0de6529152d239ef99cfb6f261bfc04  LICENSE.txt

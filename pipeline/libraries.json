@@ -1,0 +1,63 @@
+{
+ "library": {},
+ "os": {
+  "glibc": {
+   "ids": [
+    "the_gnu_c_library:glibc"
+   ]
+  },
+  ".NET Framework": {
+   "ids": [
+    "microsoft:.net_framework",
+    "microsoft:microsoft_.net_framework_*"
+   ]
+  }
+ },
+ "not": {
+  "PHP": {
+   "ids": [
+    "php_group:php",
+    "php:php"
+   ]
+  },
+  "Node.js": {
+   "ids": [
+    "nodejs:node"
+   ]
+  },
+  "Python": {
+   "ids": []
+  },
+  "OpenJDK": {
+   "ids": [
+    "oracle:openjdk",
+    "redhat:build_of_openjdk"
+   ]
+  },
+  "psqlODBC": {
+   "ids": [
+    "postgresql:psqlodbc"
+   ]
+  },
+  "strapi-plugin-oidc": {
+   "ids": [
+    "edmogeor:strapi-plugin-oidc"
+   ]
+  },
+  "lunarphp/opayo": {
+   "ids": [
+    "lunar:lunarphp/opayo"
+   ]
+  },
+  "SAP Extended Passport (EPP) Processing": {
+   "ids": [
+    "sap_se:sap_extended_passport_(epp)_processing"
+   ]
+  },
+  "SAP NetWeaver (CommonCryptoLib)": {
+   "ids": [
+    "sap_se:sap_netweaver_(commoncryptolib)"
+   ]
+  }
+ }
+}

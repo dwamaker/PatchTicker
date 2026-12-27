@@ -1,0 +1,57 @@
+{
+  "type": "object",
+  "properties": {
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "ko",
+              "en",
+              "both"
+            ]
+          },
+          "quote": {
+            "type": "string"
+          },
+          "against": {
+            "type": "string"
+          },
+          "problem": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "high",
+              "low"
+            ]
+          }
+        },
+        "required": [
+          "field",
+          "lang",
+          "quote",
+          "against",
+          "problem",
+          "severity"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "event_date": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "findings",
+    "event_date"
+  ],
+  "additionalProperties": false
+}

@@ -1,25 +1,25 @@
-// The Incident sitemaps (spec: .scratch/incident-pages/spec.md; ADR 0002, 2026-11-10 revision). The static
-// web/sitemap.xml indexes four of them, /sitemaps/incidents-<n>.xml: the search-worthy pages first seen n calendar
-// months ago (UTC) and within PAGE_DAYS, so 90 days fit and no index needs a deploy when the month turns. Each page is
-// listed in the search languages (SEARCH_LANGS: Korean and English), well under a sitemap's 50,000. The Pages Function renders
-// them from the collector's sitemap.json ({pages: {slug: {first_seen, changed}}}) in R2.
+// The Incident sitemaps. The static web/sitemap.xml indexes four of them, /sitemaps/incidents-<n>.xml: the
+// search-worthy pages first seen n calendar months ago (UTC) and within PAGE_DAYS, so 90 days fit and no index needs
+// a deploy when the month turns. Each page is listed in the search languages (SEARCH_LANGS: Korean and English), well
+// under a sitemap's 50,000. The Pages Function renders them from the Pipeline's sitemap.json ({pages: {slug:
+// {first_seen, changed}}}) in R2.
 import { PAGE_KEEP_DAYS, langPrefix, withinKeepDays } from '../web/board.mjs';
 import { SEARCH_LANGS, SITE, SLUG, failClosed, readJson, unavailable } from './shared.mjs';
 
 const DOC = 'sitemap.json';
 const MAX_PAGES = Math.floor(50000 / SEARCH_LANGS.length); // one URL per search language each: one sitemap file holds at most 50,000
-// P4 (owner 11-28, Gemini review): a listed page stays PAGE_KEEP_DAYS, so 13 monthly files, n months ago, from the collector's
-// sitemaps/<YYYY-MM>.json (collector/cycle.py write_sitemap_months); sitemap.json's pages when a month has none yet.
+// A listed page stays PAGE_KEEP_DAYS, so 13 monthly files, n months ago, from the Pipeline's sitemaps/<YYYY-MM>.json;
+// sitemap.json's pages when a month has none yet.
 const MONTHS = Math.ceil(PAGE_KEEP_DAYS / 30); // 365 days back reach at most 12 calendar months back: 13 files
 const NAME = /^(?:incidents-(0|[1-9]\d?)|(products))\.xml$/; // no incidents-05.xml twin
-const PRODUCT = /^[0-9a-f]{16}$/; // collector/checks.py check_slug
-const STAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/; // the collector's STAMP, a W3C datetime
+const PRODUCT = /^[0-9a-f]{16}$/;
+const STAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/; // the Pipeline's STAMP, a W3C datetime
 
 function urls(slug, changed, kind = 'i') {
   const locs = SEARCH_LANGS.map((l) => `${SITE}${langPrefix(l)}/${kind}/${slug}`);
   const lastmod = STAMP.test(changed) ? `<lastmod>${changed}</lastmod>` : '';
   const alternates = SEARCH_LANGS.map((l, n) => `<xhtml:link rel="alternate" hreflang="${l}" href="${locs[n]}"/>`).join('')
-    + `<xhtml:link rel="alternate" hreflang="x-default" href="${locs[0]}"/>`;
+    + `<xhtml:link rel="alternate" hreflang="x-default" href="${locs[SEARCH_LANGS.indexOf('en')]}"/>`; // English
   return locs.map((loc) => `<url><loc>${loc}</loc>${lastmod}${alternates}</url>`);
 }
 
@@ -46,8 +46,8 @@ export function sitemapXml(pages, monthsAgo, now) {
     '</urlset>'].join('\n');
 }
 
-// Owner, 11-17: the product pages (/p/<slug>, edge/product.mjs) the collector lists as worth a search (sitemap.json
-// products: enough Incidents, collector/checks.py product_pages); a document from before that list gives none.
+// The product pages (/p/<slug>, edge/product.mjs) the Pipeline lists as worth a search; a document from before that
+// list gives none.
 export function productsXml(doc) {
   const list = Array.isArray(doc?.products) ? doc.products.filter((s) => typeof s === 'string' && PRODUCT.test(s)) : [];
   return ['<?xml version="1.0" encoding="UTF-8"?>',

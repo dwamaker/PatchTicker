@@ -1,0 +1,151 @@
+{
+  "type": "object",
+  "properties": {
+    "about_incident": {
+      "type": "boolean"
+    },
+    "page_role": {
+      "type": "string",
+      "enum": [
+        "vendor_advisory",
+        "cna_record",
+        "finder_disclosure",
+        "cert_notice",
+        "news",
+        "blog",
+        "mailing_list",
+        "newsletter",
+        "discussion",
+        "other"
+      ]
+    },
+    "publisher": {
+      "type": "string"
+    },
+    "names": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "versions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "vendor": {
+            "type": "string"
+          },
+          "product_line": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "fixed",
+              "affected",
+              "first_affected",
+              "not_affected",
+              "other"
+            ]
+          },
+          "cves": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "words": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vendor",
+          "product_line",
+          "version",
+          "status",
+          "cves",
+          "words"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "affected_ranges": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "scores": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "score": {
+            "type": "string"
+          },
+          "cvss_version": {
+            "type": "string"
+          },
+          "cve": {
+            "type": "string"
+          },
+          "given_by": {
+            "type": "string"
+          },
+          "publisher_gives_it": {
+            "type": "boolean"
+          },
+          "words": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "score",
+          "cvss_version",
+          "cve",
+          "given_by",
+          "publisher_gives_it",
+          "words"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "flawed_component": {
+      "type": "string"
+    },
+    "upstream_project": {
+      "type": "string"
+    },
+    "exploitation": {
+      "type": "string"
+    },
+    "public_poc": {
+      "type": "string"
+    },
+    "mitigations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "about_incident",
+    "page_role",
+    "publisher",
+    "names",
+    "versions",
+    "affected_ranges",
+    "scores",
+    "flawed_component",
+    "upstream_project",
+    "exploitation",
+    "public_poc",
+    "mitigations"
+  ],
+  "additionalProperties": false
+}

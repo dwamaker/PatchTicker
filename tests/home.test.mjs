@@ -2,14 +2,14 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { EN_HEAD, homeLinks, homeResponse } from '../edge/home.mjs';
+import { EN_HEAD, homeLinks, homeResponse, toEnglish } from '../edge/home.mjs';
 import { PINNED, WORDS } from '../web/board.mjs';
 
 // app.mjs's TEXT.ko, TEXT.en and TEXT.ja loading words, in that order (app.mjs needs a DOM, so they are read from its source)
 const [loadingKo, loadingEn, loadingJa] = [...readFileSync(new URL('../web/app.mjs', import.meta.url), 'utf8').matchAll(/ loading: '([^']+)'/g)].map((m) => m[1]);
 const WORDS_APP = { ko: loadingKo, en: loadingEn, ja: loadingJa };
 
-// The list documents the home page reads (collector/cycle.py write_lists): entries: one day's, or null for no documents.
+// The list documents the home page reads: entries: one day's, or null for no documents.
 const DAY_1 = '2026-11-27';
 const bucket = (entries) => {
   const docs = entries ? { 'lists/index.json': { days: { [DAY_1]: entries.length }, products: [] }, [`lists/d/${DAY_1}.json`]: { day: DAY_1, incidents: entries } } : {};
@@ -32,7 +32,7 @@ const context = (DATA, method = 'GET', ASSETS = assets()) => ({
   waitUntil: () => {},
 });
 
-// A list document's entry (collector/checks.py entry): its page's address and its Korean title.
+// A list document's entry: its page's address and its Korean title.
 const incident = (n, title) => ({ id: `CVE-2026-${10000 + n}`, url: `https://patchticker.com/i/CVE-2026-${10000 + n}`, title_ko: title ?? `제목 ${n}`, title_en: `Title ${n}` });
 
 test('homeLinks: the first 20 listed Incidents, linked to their Korean pages under their Korean titles, escaped', async () => {
@@ -47,8 +47,8 @@ test('homeLinks: the first 20 listed Incidents, linked to their Korean pages und
   assert.equal(await homeLinks({ incidents: [] }), '');
 });
 
-// Gemini review, 11-27: the home page linked the RSS feed's Incidents, none of them in a sitemap. Only an entry with its
-// own page here is linked (an entry without one has its Board row's address), and the newest days are read in turn.
+// The home page linked the RSS feed's Incidents, none of them in a sitemap. Only an entry with its own page here is
+// linked (an entry without one has its Board row's address), and the newest days are read in turn.
 test('homeLinks links only an entry\'s own page on this site; homeResponse reads the newest days until 20', async () => {
   const row = { id: 'CVE-2026-1', url: 'https://patchticker.com/#i=CVE-2026-1', title_ko: 'row' };
   const away = { id: 'CVE-2026-2', url: 'https://evil.example/i/x', title_ko: 'away' };
@@ -117,15 +117,15 @@ test('the real index.html: the feed links name no hreflang (a feed is not this p
   for (const link of feeds) assert.doesNotMatch(link, /hreflang/);
 });
 
-// CLS (owner, 11-17): the page paints before app.mjs runs, so the HTML itself holds the loading Board app.mjs then draws
-// (render(), placeholder()): the Highlight frames and list rows, the heads' bars, 불러오는 중, the step buttons.
+// CLS: the page paints before app.mjs runs, so the HTML itself holds the loading Board app.mjs then draws (render,
+// placeholder): the Highlight frames and list rows, the heads' bars, 불러오는 중, the step buttons.
 test('the real index.html paints the loading Board, so app.mjs taking over moves nothing', () => {
   const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
   const part = (id) => new RegExp(`<[a-z0-9]+ id="${id}"[^>]*>([\\s\\S]*?)</(?:ol|div|section|aside|p|h2)>\\r?\\n`).exec(html);
   const skel = '<div class="row"><span class="c-risk"><i class="sk sk-pill"></i></span><span class="c-title"><i class="sk sk-name"></i><i class="sk sk-sub"></i></span>'
     + '<span class="c-score"><i class="sk sk-ring"></i></span><span class="c-tags"><i class="sk sk-tag"></i><i class="sk sk-tag"></i></span>'
     + '<span class="c-date"><i class="sk sk-date"></i><i class="sk sk-time"></i></span></div>';
-  // a Highlight opens on its header strip (risk sign and time) over the title, ring and badges (critique P2, 11-19)
+  // a Highlight opens on its header strip (risk sign and time) over the title, ring and badges
   const pinSkel = '<div class="row"><span class="strip"><span class="c-risk"><i class="sk sk-pill"></i></span><span class="c-date"><i class="sk sk-date"></i><i class="sk sk-time"></i></span></span>'
     + '<span class="c-title"><i class="sk sk-name"></i><i class="sk sk-sub"></i></span><span class="c-score"><i class="sk sk-ring"></i></span>'
     + '<span class="c-tags"><i class="sk sk-tag"></i><i class="sk sk-tag"></i></span></div>';
@@ -134,12 +134,12 @@ test('the real index.html paints the loading Board, so app.mjs taking over moves
   for (const id of ['pinned', 'primer', 'step']) assert.doesNotMatch(new RegExp(`<[a-z]+ id="${id}"[^>]*>`).exec(html)[0], /\shidden/, id);
   assert.match(html, /<h2 id="pinned-head"><i class="sk sk-head"><\/i><\/h2>/);
   assert.match(html, /<h2 id="all-head" data-t="all" tabindex="-1"><i class="sk sk-head"><\/i><\/h2>/);
-  assert.match(html, /<body class="loading">/);
+  assert.match(html, /<body class="loading[ "]/); // Nothing floats over the loading Board
   assert.match(html, new RegExp(`<p id="status"><span lang="ko">${WORDS_APP.ko}</span><span lang="en">${WORDS_APP.en}</span><span lang="ja">${WORDS_APP.ja}</span></p>`));
 });
 
-// Owner, 11-17/18 (a line never breaks inside a sentence; no forced breaks): index.html #collect-note and the empty
-// search state (app.mjs noticeSince + noticeKeep) say the same sentences, each in its own box, joined by one space.
+// index.html #collect-note and the empty search state (app.mjs noticeSince + noticeKeep) say the same sentences, each
+// in its own box, joined by one space.
 test('the collection notice in index.html is app.mjs\'s sentences, a box each, in ko, en and ja', () => {
   const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
   const app = readFileSync(new URL('../web/app.mjs', import.meta.url), 'utf8');
@@ -152,8 +152,8 @@ test('the collection notice in index.html is app.mjs\'s sentences, a box each, i
   });
 });
 
-// Owner, 11-17: in a Board transition the named rows lay over the frozen search bar. What stays put on screen gets a
-// name of its own while one runs (app.mjs adds .vt-board), drawn after the rows, neither faded nor moved.
+// In a Board transition the named rows lay over the frozen search bar. What stays put on screen gets a name of its
+// own while one runs (app.mjs adds .vt-board), drawn after the rows, neither faded nor moved.
 test('the real stylesheet keeps the frozen bar and the jump group above the rows in a Board transition', () => {
   const html = readFileSync(new URL('../web/board.css', import.meta.url), 'utf8');
   for (const sel of ['#filter', '.search-row', '#jump', '#new-above']) {
@@ -177,22 +177,22 @@ test('the real index.html: #about is the last child of <main>, and no top-level 
     }
   }
   assert.equal(depth, 0);
-  // a visitor's content blocker hid section:nth-child(12), which the Highlights became when #about stood first (owner, 2026-11-11)
+  // a visitor's content blocker hid section:nth-child(12), which the Highlights became when #about stood first
   assert.match(top.at(-1), /^<section id="about">/);
   assert.match(top.at(-2), /id="more"/);
   assert.match(html, /<\/section>\s*<\/main>/);
   for (const [k, tag] of top.entries()) if (tag.startsWith('<section')) assert.notEqual(k + 1, 12, tag);
 });
 
-// Owner, 11-17: agents read llms.txt literally, and a crawler followed its old "board/YYYY-MM.json" to a 404. It names no
+// Agents read llms.txt literally, and a crawler followed its old "board/YYYY-MM.json" to a 404. It names no
 // placeholder address, and the numbers it states are the code's.
-test('llms.txt names no placeholder address, and its feed size and CVE count are the collector\'s', () => {
+test('llms.txt names no placeholder address, and its feed size and CVE count are the Publisher\'s', () => {
   const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
   const text = read('web/llms.txt');
   assert.doesNotMatch(text, /YYYY|\{month\}|<month>/);
   for (const url of text.match(/https:\/\/[^\s)`"<>]+/g)) assert.doesNotMatch(url, /YYYY|\{|\}/, url);
-  assert.match(text, new RegExp(`newest ${/^FEED_SIZE = (\d+)/m.exec(read('collector/cycle.py'))[1]} Incidents`));
-  assert.match(text, new RegExp(`first ${/^CVES_SHOWN = (\d+)/m.exec(read('collector/checks.py'))[1]} \`cves\``));
+  assert.match(text, new RegExp(`newest ${/^feed_limit = (\d+)/m.exec(read('pipeline/settings.toml'))[1]} Incidents`));
+  assert.match(text, new RegExp(`first ${/^cves_shown = (\d+)/m.exec(read('pipeline/settings.toml'))[1]} \`cves\``));
   assert.match(text, /`detail` \(below\)/);
 });
 
@@ -211,9 +211,9 @@ test('the static data line and llms.txt tell a program to name itself in its Use
   assert.match(readFileSync(new URL('../web/llms.txt', import.meta.url), 'utf8'), /## Start here[\s\S]*Send a User-Agent that names your client[\s\S]*## For agents/);
 });
 
-// Owner, 11-17: a program that reads only the home page's headers finds the machine-readable entry points. Registered
-// relation types only (RFC 8288 2.1.1, IANA): api-catalog (RFC 9727, its own home-page example), describedby (POWDER:
-// "a resource providing information about the link's context") for llms.txt, alternate with the RSS type for the feeds,
+// A program that reads only the home page's headers finds the machine-readable entry points. Registered relation
+// types only (RFC 8288 2.1.1, IANA): api-catalog (RFC 9727, its own home-page example), describedby (POWDER: "a
+// resource providing information about the link's context") for llms.txt, alternate with the RSS type for the feeds,
 // as the page's <link> elements say. Added beside any Link the asset carries (Pages' modulepreload hints).
 test('homeResponse adds a Link header to the API catalog, llms.txt and the feeds, keeping the asset\'s own Link', async () => {
   const withLink = { fetch: async () => new Response(SHELL, { headers: { 'content-type': 'text/html; charset=utf-8', link: '<app.mjs>; rel="modulepreload"' } }) };
@@ -241,8 +241,8 @@ test('the whole-Board feed is named where the other feeds are: the head links, t
   assert.match(llms, /## Feeds[\s\S]*https:\/\/patchticker.com\/feed\/all.xml[\s\S]*newest 600[\s\S]*## Data/);
 });
 
-// Owner, 11-27: the list pages linked where a visitor sees them, under the drawn Board (#about is hidden under .js), in
-// the page's language, as the collection notice switches.
+// The list pages linked where a visitor sees them, under the drawn Board (#about is hidden under .js), in the page's
+// language, as the collection notice switches.
 test('the footer links the day and product lists in each language, and only the page language shows', () => {
   const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
   const nav = /<p class="foot-nav">([\s\S]*?)<\/p>/.exec(html)[1];
@@ -253,8 +253,8 @@ test('the footer links the day and product lists in each language, and only the 
   assert.match(readFileSync(new URL('../web/board.css', import.meta.url), 'utf8'), /:root:not\(\[lang="en"\]\) :is\(\.collect-note, \.foot-nav,/);
 });
 
-// Owner 11-28, Gemini review: the English Board at /en/: the same shell with an English head (canonical /en/, each
-// address naming the other with hreflang) and English links; /en without the slash is one 301 away.
+// The English Board at /en/: the same shell with an English head (canonical /en/, each address naming the other with
+// hreflang) and English links; /en without the slash is one 301 away.
 test('/en/ is the home page in English: English head and links, the shell otherwise the same', async () => {
   const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
   for (const [ko] of EN_HEAD) assert.ok(html.includes(ko), ko); // every line /en/ rewrites is in index.html
@@ -268,8 +268,10 @@ test('/en/ is the home page in English: English head and links, the shell otherw
   assert.match(body, /<link rel="canonical" href="https:\/\/patchticker.com\/en\/">/);
   assert.match(body, /<meta property="og:locale" content="en_US">\n  <meta property="og:locale:alternate" content="ko_KR">/);
   assert.doesNotMatch(body, /실시간 보안 취약점 현황판|ko_KR">\n  <meta property="og:locale:alternate" content="en_US"/);
+  // the first paint names nothing in Korean: its names are per-language spans or wait for the script
+  assert.doesNotMatch(body, /aria-label="[^"]*[ㄱ-ㆎ가-힣]/);
   assert.match(body, /<h2>Latest major security Incidents<\/h2><ul><li><a href="\/en\/i\/CVE-2026-10001">Title 1<\/a><\/li><\/ul>/);
-  assert.match(body, /<a href="\/en\/d\/2026-11-27">2026-11-27: 1 security Incidents<\/a>/);
+  assert.match(body, /<a href="\/en\/d\/2026-11-27">2026-11-27: 1 security Incident<\/a>/); // one in the singular
   assert.match(body, /<a href="\/d\/" lang="ko">날짜별 보안 사건<\/a>/);
   const ko = await (await homeResponse({ ...context(bucket([incident(1)]), 'GET', shell) })).text();
   assert.match(ko, /<html lang="ko"/);
@@ -277,4 +279,127 @@ test('/en/ is the home page in English: English head and links, the shell otherw
   const bare = await homeResponse({ ...ctx, request: new Request('https://patchticker.com/en?x=1') }, 'en');
   assert.equal(bare.status, 301);
   assert.equal(bare.headers.get('location'), 'https://patchticker.com/en/?x=1');
+});
+
+// The automatic language switch: / answers 302 to /en/ only for a browser's own navigation from outside the site
+// whose preferred language is neither Korean nor Japanese.
+const CHROME = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const AWAY = { 'sec-fetch-mode': 'navigate', 'sec-fetch-site': 'none', 'accept-language': 'en-US,en;q=0.9', 'user-agent': CHROME };
+const ask = (changes) => {
+  const headers = new Headers();
+  for (const [k, v] of Object.entries({ ...AWAY, ...changes })) if (v !== null) headers.set(k, v);
+  return toEnglish(headers);
+};
+test('toEnglish: a redirect only when every condition holds; each one missing, Korean or Japanese first, or a crawler keeps /', () => {
+  const cases = [
+    [{}, true], // the control: Chrome, typed address, English
+    [{ 'sec-fetch-site': 'cross-site' }, true], // another site's link
+    [{ 'sec-fetch-site': 'same-origin' }, false], // the language menu, the head script: an explicit choice
+    [{ 'sec-fetch-site': 'same-site' }, false],
+    [{ 'sec-fetch-site': null }, false], // no Sec-Fetch-Site: never
+    [{ 'sec-fetch-mode': null }, false],
+    [{ 'sec-fetch-mode': 'no-cors' }, false],
+    [{ 'sec-fetch-mode': 'cors' }, false],
+    [{ 'accept-language': null }, false], // Googlebot sends none
+    [{ 'accept-language': '' }, false],
+    [{ 'accept-language': 'ko-KR' }, false],
+    [{ 'accept-language': 'ko' }, false],
+    [{ 'accept-language': 'KO-kr,en;q=0.5' }, false], // case ignored
+    [{ 'accept-language': 'ja' }, false],
+    [{ 'accept-language': 'ja-JP,en;q=0.8' }, false],
+    [{ 'accept-language': 'en-US,en;q=0.9,ko;q=0.8' }, true],
+    [{ 'accept-language': 'ko;q=0.5,en;q=0.9' }, true], // English ranks highest
+    [{ 'accept-language': 'fr-FR' }, true], // a language with no Board of its own: the English one
+    [{ 'accept-language': 'kok' }, true], // Konkani is not Korean
+    [{ 'accept-language': 'en;q=0.8,ko;q=0.8' }, true], // a tie: the first listed
+    [{ 'accept-language': 'ko;q=0.8,en;q=0.8' }, false],
+    [{ 'accept-language': '*' }, false],
+    [{ 'accept-language': '*,en;q=0.5' }, false],
+    [{ 'accept-language': 'en;q=0' }, false], // nothing acceptable
+    [{ 'accept-language': 'en-US;q=2' }, false], // malformed: no redirect
+    [{ 'accept-language': 'en_US' }, false],
+    [{ 'accept-language': 'en, ;x' }, false],
+    [{ 'accept-language': '???' }, false],
+    [{ 'user-agent': null }, true], // no user agent: the header rule alone
+  ];
+  for (const [changes, want] of cases) assert.equal(ask(changes), want, JSON.stringify(changes));
+  // the search engines' own crawlers, with otherwise redirect-worthy headers (point 6)
+  for (const ua of ['Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', 'Mozilla/5.0 (compatible; Google-InspectionTool/1.0;)',
+    'GoogleOther', 'AdsBot-Google (+http://www.google.com/adsbot.html)', 'Mediapartners-Google', 'Storebot-Google/1.0',
+    'Mozilla/5.0 (compatible; Yeti/1.1; +https://naver.me/spd)', 'Mozilla/5.0 (compatible; NaverBot/1.0)', 'Mozilla/5.0 (compatible; Daum/4.1; +http://cs.daum.net/faq/15/4118.html)',
+    'Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) BingPreview/1.0b',
+    'DuckDuckBot/1.1; (+http://duckduckgo.com/duckduckbot.html)', 'Mozilla/5.0 (compatible; YandexBot/3.0; +http://yandex.com/bots)',
+    'Mozilla/5.0 (compatible; Baiduspider/2.0; +http://www.baidu.com/search/spider.html)', 'Mozilla/5.0 (compatible; Yahoo! Slurp; http://help.yahoo.com/help/us/ysearch/slurp)',
+    `${CHROME} googlebot`]) assert.equal(ask({ 'user-agent': ua }), false, ua);
+  // no general words and no AI agents' names: those follow the header rule
+  for (const ua of [`${CHROME} SomeBot/1.0`, `${CHROME} crawler spider`, `${CHROME} GPTBot/1.0`, `${CHROME} ClaudeBot/1.0`]) assert.equal(ask({ 'user-agent': ua }), true, ua);
+});
+
+test('/ answers 302 to /en/ with the query kept, and every answer of / is private, never stored, and varies by the headers it read', async () => {
+  for (const method of ['GET', 'HEAD']) {
+    const away = await homeResponse({ ...context(bucket([incident(1)])), request: new Request('https://patchticker.com/?p=openssh', { method, headers: AWAY }) });
+    assert.equal(away.status, 302, method);
+    assert.equal(away.headers.get('location'), 'https://patchticker.com/en/?p=openssh');
+    assert.equal(away.headers.get('cache-control'), 'private, no-store');
+    assert.equal(away.headers.get('vary'), 'Accept-Language, Sec-Fetch-Site');
+  }
+  const varying = { fetch: async () => new Response(SHELL, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=0, must-revalidate', vary: 'Accept-Encoding' } }) };
+  const here = await homeResponse({ ...context(bucket(null), 'GET', varying), request: new Request('https://patchticker.com/', { headers: { ...AWAY, 'sec-fetch-site': 'same-origin' } }) });
+  assert.equal(here.status, 200);
+  assert.equal(here.headers.get('cache-control'), 'private, no-store'); // over the asset's own
+  assert.equal(here.headers.get('vary'), 'Accept-Encoding, Accept-Language, Sec-Fetch-Site'); // the asset's kept
+  assert.match(here.headers.get('link'), /api-catalog/); // what / sends today stays
+  assert.equal((await homeResponse(context(bucket(null)))).headers.get('cache-control'), 'private, no-store'); // a crawler's request
+  // /en/ never switches by header, whatever it is sent (point 4)
+  const en = await homeResponse({ ...context(bucket(null), 'GET', varying), request: new Request('https://patchticker.com/en/', { headers: { ...AWAY, 'accept-language': 'ko-KR' } }) }, 'en');
+  assert.equal(en.status, 200);
+  assert.match(await en.text(), /<html|<title>/);
+});
+
+// The Board's x-default is the English Board: / and /en/ (one shell) name the same three alternates, and so do both
+// of their entries in the home sitemap.
+test('the Board names ko, en and x-default (/en/), in its head and in the home sitemap', async () => {
+  const want = ['ko https://patchticker.com/', 'en https://patchticker.com/en/', 'x-default https://patchticker.com/en/'];
+  const alternates = (html) => [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">/g)].map((m) => `${m[1]} ${m[2]}`);
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  assert.deepEqual(alternates(html), want);
+  const en = await (await homeResponse({ ...context(bucket(null), 'GET', assets(200, html)), request: new Request('https://patchticker.com/en/') }, 'en')).text();
+  assert.deepEqual(alternates(en), want);
+  const home = readFileSync(new URL('../web/sitemap-home.xml', import.meta.url), 'utf8');
+  for (const loc of ['https://patchticker.com/', 'https://patchticker.com/en/']) {
+    const entry = home.split(`<loc>${loc}</loc>`)[1].split('</url>')[0];
+    assert.deepEqual([...entry.matchAll(/hreflang="([^"]+)" href="([^"]+)"/g)].map((m) => `${m[1]} ${m[2]}`), want, loc);
+  }
+});
+
+// The language menu's 한국어 and English are links to their Boards, 日本語 (no address) a button; all three keep data-lang,
+// which the menu's keys (popMenu) and its current mark read. A plain click goes through setLang, which stores the
+// choice before it leaves; a new tab's click stores it too.
+test('the real index.html: the language menu links / and /en/ with hreflang and lang; 日本語 stays a button', () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  const menu = /<div id="langs" class="menu langs" popover tabindex="-1"><ul>([\s\S]*?)<\/ul><\/div>/.exec(html)[1];
+  assert.equal(menu, '<li><a class="mi" href="/" hreflang="ko" lang="ko" data-lang="ko">한국어</a></li>'
+    + '<li><a class="mi" href="/en/" hreflang="en" lang="en" data-lang="en">English</a></li>'
+    + '<li><button class="mi" type="button" data-lang="ja" lang="ja">日本語</button></li>');
+  const app = readFileSync(new URL('../web/app.mjs', import.meta.url), 'utf8').replace(/\r\n/g, '\n'); // a CRLF checkout too
+  const click = app.match(/\$\('langs'\)\.addEventListener\('click'[\s\S]*?\n\}\);/)[0];
+  assert.match(click, /event\.ctrlKey[^\n]*return store\(SAVED_LANG, item\.dataset\.lang\);\n\s*event\.preventDefault\(\);[\s\S]*setLang\(item\.dataset\.lang\)/);
+  assert.match(app.match(/const setLang = [\s\S]*?\n\};/)[0], /store\(SAVED_LANG, next\);\s*location\.assign\(/);
+  assert.match(app, /popMenu\(\$\('langs'\), \[\$\('lang'\)\], \(\) => \[\.\.\.\$\('langs'\)\.querySelectorAll\('\[data-lang\]'\)\]\)/);
+});
+
+// The site description reads English first on the English Board; / keeps index.html's order, byte for byte.
+test('/en/ gives the about text English first, the Korean twin marked lang="ko"; / is index.html as it is', async () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  const about = (body) => /<section id="about">([\s\S]*?)<\/section>/.exec(body)[1];
+  const paras = (body) => [...about(body).matchAll(/<p( lang="[a-z]+")?>([\s\S]*?)<\/p>/g)].map((m) => [m[1] ?? '', m[2]]);
+  const shell = paras(html);
+  const [ko1, en1, ko2, en2, feeds] = shell;
+  assert.deepEqual([ko1[0], en1[0], ko2[0], en2[0], feeds[0]], ['', ' lang="en"', '', ' lang="en"', '']); // two pairs, then the feed line
+  const page = (lang, store = bucket(null)) => homeResponse({ ...context(store, 'GET', assets(200, html)), request: new Request(`https://patchticker.com/${lang === 'en' ? 'en/' : ''}`) }, lang);
+  const en = await (await page('en')).text();
+  assert.deepEqual(paras(en), [['', en1[1]], [' lang="ko"', ko1[1]], ['', en2[1]], [' lang="ko"', ko2[1]], feeds]);
+  const listed = about(await (await page('en', bucket([incident(1)]))).text()); // the home links where the marker was: between the pairs
+  assert.ok(listed.indexOf(ko1[1]) < listed.indexOf('<h2>Latest major security Incidents</h2>') && listed.indexOf('<h2>Latest major security Incidents</h2>') < listed.indexOf(en2[1]));
+  assert.equal(await (await page('ko')).text(), html.replace('<!--home-links-->', '')); // no list: the store has none
 });

@@ -1,0 +1,109 @@
+// Whole phrases of sites' own interfaces, word for word; `cutting.py` removes each where it stands exactly so. [x] is a link with that text.
+// The interface of GitHub, VulnCheck, seclists.org, Red Hat
+[Skip to content]
+[Skip to main content]
+## Repository navigation
+[New issue]
+[Sign up for free]
+[Sign in to comment]
+**to join this conversation on GitHub.** Already have an account?
+Instantly share code, notes, and snippets.
+There was an error while loading. Please reload this page.
+[View all tags]
+[Learn about vigilant mode]
+This commit was created on GitHub.com and signed with GitHub’s **verified signature**.
+# Choose a tag to compare Filter
+| Name | | Name | Last commit message | Last commit date | | --- | --- | --- | --- | --- |
+## Metadata ## Metadata
+### Assignees No one assigned
+### Labels No labels No labels
+### Type No type
+### Projects No projects
+### Milestone No milestone
+### Relationships None yet
+### Development No branches or pull requests
+Open in GitHub Copilot app
+# CVSS overall score This score calculates overall vulnerability severity from 0 to 10 and is based on the Common Vulnerability Scoring System (CVSS).
+Learn more about base metrics
+# CVSS v3 base metrics Attack vector: More severe the more the remote (logically and physically) an attacker can be in order to exploit the vulnerability.
+[Go back]
+## Ready to get Started? Explore VulnCheck, a next-generation Cyber Threat Intelligence platform, which provides exploit and vulnerability intelligence to help you prioritize and remediate vulnerabilities that matter.
+* Vulnerability Prioritization Prioritize vulnerabilities that matter based on the threat landscape and defer vulnerabilities that don't.
+* Early Warning System Real-time alerting of changes in the vulnerability landscape so that you can take action before the attacks start.
+[Schedule a Demo]
+[By Date]
+[By Thread]
+This website requires JavaScript.
+Note: Our personalized web services require that your browser be enabled for JavaScript and cookies
+[LinkedIn] [YouTube] [Facebook] [X, formerly Twitter]
+### Quick Links * [Downloads] * [Subscriptions] * [Support Cases] * [Customer Service] * [Product Documentation]
+### Help * [Contact Us] * [Customer Portal FAQ] * [Log-in Assistance]
+### Site Info * [Trust Red Hat] * [Browser Support Policy] * [Accessibility] * [Awards and Recognition] * [Colophon]
+### Related Sites * [redhat.com] * [developers.redhat.com] * [connect.redhat.com] * [cloud.redhat.com]
+* [About Red Hat] * [Jobs] * [Events] * [Locations] * [Contact Red Hat] * [Red Hat Blog] * [Inclusion at Red Hat] * [Cool Stuff Store] * [Red Hat Summit]
+* [Privacy statement] * [Terms of use] * [All policies and guidelines] * [Digital accessibility]
+// GitHub's explanation of the CVSS metrics
+Attack complexity: More severe for the least complex attacks.
+Privileges required: More severe if no privileges are required.
+User interaction: More severe when no user interaction is required.
+Scope: More severe when a scope change occurs, e.g. one vulnerable component impacts resources in components beyond its security scope.
+Confidentiality: More severe when loss of data confidentiality is highest, measuring the level of data access available to an unauthorized user.
+Integrity: More severe when loss of data integrity is the highest, measuring the consequence of data modification possible by an unauthorized user.
+Availability: More severe when the loss of impacted component availability is highest.
+Attack Vector: This metric reflects the context by which vulnerability exploitation is possible.
+This metric value (and consequently the resulting severity) will be larger the more remote (logically, and physically) an attacker can be in order to exploit the vulnerable system.
+The assumption is that the number of potential attackers for a vulnerability that could be exploited from across a network is larger than the number of potential attackers that could exploit a vulnerability requiring physical access to a device, and therefore warrants a greater severity.
+Attack Complexity: This metric captures measurable actions that must be taken by the attacker to actively evade or circumvent existing built-in security-enhancing conditions in order to obtain a working exploit.
+These are conditions whose primary purpose is to increase security and/or increase exploit engineering complexity.
+A vulnerability exploitable without a target-specific variable has a lower complexity than a vulnerability that would require non-trivial customization.
+This metric is meant to capture security mechanisms utilized by the vulnerable system.
+Attack Requirements: This metric captures the prerequisite deployment and execution conditions or variables of the vulnerable system that enable the attack.
+These differ from security-enhancing techniques/technologies (ref Attack Complexity) as the primary purpose of these conditions is not to explicitly mitigate attacks, but rather, emerge naturally as a consequence of the deployment and execution of the vulnerable system.
+Privileges Required: This metric describes the level of privileges an attacker must possess prior to successfully exploiting the vulnerability.
+The method by which the attacker obtains privileged credentials prior to the attack (e.g., free trial accounts), is outside the scope of this metric.
+Generally, self-service provisioned accounts do not constitute a privilege requirement if the attacker can grant themselves privileges as part of the attack.
+User interaction: This metric captures the requirement for a human user, other than the attacker, to participate in the successful compromise of the vulnerable system.
+This metric determines whether the vulnerability can be exploited solely at the will of the attacker, or whether a separate user (or user-initiated process) must participate in some manner.
+Confidentiality: This metric measures the impact to the confidentiality of the information managed by the VULNERABLE SYSTEM due to a successfully exploited vulnerability.
+Confidentiality refers to limiting information access and disclosure to only authorized users, as well as preventing access by, or disclosure to, unauthorized ones.
+Integrity: This metric measures the impact to integrity of a successfully exploited vulnerability.
+Integrity refers to the trustworthiness and veracity of information.
+Integrity of the VULNERABLE SYSTEM is impacted when an attacker makes unauthorized modification of system data.
+Integrity is also impacted when a system user can repudiate critical actions taken in the context of the system (e.g.
+Availability: This metric measures the impact to the availability of the VULNERABLE SYSTEM resulting from a successfully exploited vulnerability.
+While the Confidentiality and Integrity impact metrics apply to the loss of confidentiality or integrity of data (e.g., information, files) used by the system, this metric refers to the loss of availability of the impacted system itself, such as a networked service (e.g., web, database, email).
+Since availability refers to the accessibility of information resources, attacks that consume network bandwidth, processor cycles, or disk space all impact the availability of a system.
+Confidentiality: This metric measures the impact to the confidentiality of the information managed by the SUBSEQUENT SYSTEM due to a successfully exploited vulnerability.
+Integrity of the SUBSEQUENT SYSTEM is impacted when an attacker makes unauthorized modification of system data.
+Availability: This metric measures the impact to the availability of the SUBSEQUENT SYSTEM resulting from a successfully exploited vulnerability.
+More severe when a scope change occurs, e.g. one vulnerable component impacts resources in components beyond its security scope.
+More severe when the loss of impacted component availability is highest.
+// GitHub's definitions of weakness classes (CWE)
+The product allocates or initializes a resource such as a pointer, object, or variable using one type, but it later accesses that resource using a type that is incompatible with the original type. [Learn more on MITRE.]
+The product reuses or references memory after it has been freed. At some point afterward, the memory may be allocated again and saved in another pointer, while the original pointer references a location somewhere within the new allocation. Any operations using the original pointer are no longer valid because the memory belongs to the code that operates on the new pointer. [Learn more on MITRE.]
+The product writes data past the end, or before the beginning, of the intended buffer. [Learn more on MITRE.]
+The product does not verify, or incorrectly verifies, the cryptographic signature for data. [Learn more on MITRE.]
+The product dereferences a pointer that it expects to be valid but is NULL. [Learn more on MITRE.]
+The system's authorization functionality does not prevent one user from gaining access to another user's data or record by modifying the key value identifying the data. [Learn more on MITRE.]
+The product does not perform an authorization check when an actor attempts to access a resource or perform an action. [Learn more on MITRE.]
+The product writes past the end of a buffer that was allocated on the heap. [Learn more on MITRE.]
+The product generates an error message that includes sensitive information about its environment, users, or associated data. [Learn more on MITRE.]
+The product allocates a reusable resource or group of resources on behalf of an actor without imposing any intended restrictions on the size or number of resources that can be allocated. [Learn more on MITRE.]
+The product receives input from an upstream component, but it does not neutralize or incorrectly neutralizes code syntax before using the input in a dynamic evaluation call (e.g. eval). [Learn more on MITRE.]
+The product does not implement sufficient measures to prevent multiple failed authentication attempts within a short time frame. [Learn more on MITRE.]
+The product contains a concurrent code sequence that requires temporary, exclusive access to a shared resource, but a timing window exists in which the shared resource can be modified by another code sequence operating concurrently. [Learn more on MITRE.]
+The product exposes sensitive information to an actor that is not explicitly authorized to have access to that information. [Learn more on MITRE.]
+The product does not restrict or incorrectly restricts access to a resource from an unauthorized actor. [Learn more on MITRE.]
+When the product encounters an error condition or failure, its design requires it to fall back to a state that is less secure than other options that are available, such as selecting the weakest encryption algorithm or using the most permissive access control restrictions. [Learn more on MITRE.]
+The product performs an authorization check when an actor attempts to access a resource or perform an action, but it does not correctly perform the check. [Learn more on MITRE.]
+The product performs multiple behaviors that are combined to produce a single result, but the individual behaviors are observable separately in a way that allows attackers to reveal internal state or internal decision points. [Learn more on MITRE.]
+The product does not sufficiently verify the origin or authenticity of data, in a way that causes it to accept invalid data. [Learn more on MITRE.]
+The web application accepts a user-controlled input that specifies a link to an external site, and uses that link in a redirect. [Learn more on MITRE.]
+The product contains hard-coded credentials, such as a password or cryptographic key. [Learn more on MITRE.]
+The product does not perform any authentication for functionality that requires a provable user identity or consumes a significant amount of resources. [Learn more on MITRE.]
+The product transmits or stores authentication credentials, but it uses an insecure method that is susceptible to unauthorized interception and/or retrieval. [Learn more on MITRE.]
+The product does not properly control the allocation and maintenance of a limited resource. [Learn more on MITRE.]
+The product does not neutralize or incorrectly neutralizes user-controllable input before it is placed in output that is used as a web page that is served to other users. [Learn more on MITRE.]
+The product behaves differently or sends different responses under different circumstances in a way that is observable to an unauthorized actor. [Learn more on MITRE.]
+This attack-focused weakness is caused by incorrectly implemented authentication schemes that are subject to spoofing attacks. [Learn more on MITRE.]
+The product uses external input to construct a pathname that is intended to identify a file or directory that is located underneath a restricted parent directory, but the product does not properly neutralize special elements within the pathname that can cause the pathname to resolve to a location that is outside of the restricted directory. [Learn more on MITRE.]

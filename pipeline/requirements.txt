@@ -1,0 +1,11 @@
+# The Pipeline's dependencies: the Fetcher's (the Markdown copy of an HTML page, a PDF's text), the Summarizer's (the
+# official Anthropic SDK, used by its model module only) and the Publisher's (the site's bucket through its S3 API,
+# the brotli its two Board files are stored in, and Pillow, which draws the link-preview cards).
+beautifulsoup4==4.15.0
+markdownify==1.2.4
+pypdf==7.2.0
+anthropic==2.3.0
+boto3==1.43.121
+botocore==1.43.127
+brotli==1.2.1
+pillow==12.3.0

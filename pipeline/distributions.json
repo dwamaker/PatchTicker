@@ -1,0 +1,54 @@
+{
+  "Debian": {
+    "sources": ["debian-tracker"],
+    "lines": "debian",
+    "states": {"resolved": "fixed", "open": "not_fixed"},
+    "page": "https://security-tracker.debian.org/tracker/{cve}",
+    "releases": [["trixie", "Debian 13 (trixie)", "2028-08-09"], ["bookworm", "Debian 12 (bookworm)", "2028-06-30"]],
+    "credit": {"name": "Debian Security Tracker", "url": "https://security-tracker.debian.org/tracker/", "licence": "", "licence_url": ""}
+  },
+  "Ubuntu": {
+    "sources": ["ubuntu-files", "ubuntu-files/once", "ubuntu-notices"],
+    "lines": "ubuntu",
+    "page": "https://ubuntu.com/security/{cve}",
+    "pockets": ["security", "updates"],
+    "states": {"fixed": "fixed", "not_affected": "not_affected", "affected": "not_fixed", "released": "fixed", "not-affected": "not_affected",
+               "needed": "not_fixed", "pending": "not_fixed", "deferred": "not_fixed", "ignored": "wont_fix"},
+    "releases": [["resolute", "Ubuntu 26.04 LTS", "2031-07-31"], ["noble", "Ubuntu 24.04 LTS", "2029-05-31"],
+                 ["jammy", "Ubuntu 22.04 LTS", "2027-04-30"], ["stonking", "Ubuntu 26.10", "2027-07-15"]],
+    "credit": {"name": "Ubuntu Security Notices (Canonical)", "url": "https://github.com/canonical/ubuntu-security-notices", "licence": "CC BY-SA 4.0", "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/"}
+  },
+  "Alpine": {
+    "sources": ["alpine-3.24-main", "alpine-3.24-community", "alpine-3.23-main", "alpine-3.23-community", "alpine-3.22-main", "alpine-3.22-community"],
+    "lines": "alpine",
+    "page": "https://security.alpinelinux.org/vuln/{cve}",
+    "releases": [["v3.24", "Alpine 3.24", "2028-06-01"], ["v3.23", "Alpine 3.23", "2027-11-01"], ["v3.22", "Alpine 3.22", "2027-05-01"]],
+    "credit": {"name": "Alpine Linux secdb", "url": "https://secdb.alpinelinux.org/", "licence": "", "licence_url": ""}
+  },
+  "Red Hat": {
+    "sources": ["redhat"],
+    "lines": "redhat",
+    "page": "https://access.redhat.com/security/cve/{cve}",
+    "states": {"Affected": "not_fixed", "Will not fix": "wont_fix", "Fix deferred": "not_fixed", "Out of support scope": "wont_fix", "Not affected": "not_affected"},
+    "releases": [["10", "RHEL 10", "2035-05-31"], ["9", "RHEL 9", "2032-05-31"], ["8", "RHEL 8", "2029-05-31"]],
+    "credit": {"name": "Red Hat Security Data", "url": "https://access.redhat.com/security/data", "licence": "CC BY 4.0", "licence_url": "https://creativecommons.org/licenses/by/4.0/"}
+  },
+  "SUSE": {
+    "sources": ["suse"],
+    "lines": "suse",
+    "page": "https://www.suse.com/security/cve/{cve}.html",
+    "states": {"recommended": "fixed", "known_not_affected": "not_affected", "known_affected": "not_fixed"},
+    "releases": [["SUSE Linux Enterprise Server 16.1", "SLES 16.1", "2028-11-30"], ["SUSE Linux Enterprise Server 16.0", "SLES 16.0", "2027-11-30"],
+                 ["SUSE Linux Enterprise Server 15 SP7", "SLES 15 SP7", "2031-07-31"], ["openSUSE Leap 16.0", "openSUSE Leap 16.0", ""],
+                 ["openSUSE Tumbleweed", "openSUSE Tumbleweed", ""]],
+    "credit": {"name": "SUSE CSAF VEX", "url": "https://ftp.suse.com/pub/projects/security/csaf-vex/", "licence": "CC BY 4.0", "licence_url": "https://creativecommons.org/licenses/by/4.0/"}
+  },
+  "Arch Linux": {
+    "sources": ["arch-issues"],
+    "lines": "arch",
+    "states": {"Fixed": "fixed", "Not affected": "not_affected", "Vulnerable": "not_fixed", "Testing": "not_fixed"},
+    "page": "https://security.archlinux.org/{cve}",
+    "releases": [["rolling", "Arch Linux", ""]],
+    "credit": {"name": "Arch Linux Security Tracker", "url": "https://security.archlinux.org/", "licence": "", "licence_url": ""}
+  }
+}

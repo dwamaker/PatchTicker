@@ -1,5 +1,5 @@
 {
- "note": "Extract of web/data/board/products.json (2026-11-19) for pickerEntries: the .NET platform family and names that must stay apart.",
+ "note": "Extract of web/data/board/products.json for pickerEntries: the .NET platform family and names that must stay apart.",
  "products": [
   {
    "id": "adobe:adobe_photoshop",

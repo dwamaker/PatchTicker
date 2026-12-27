@@ -1,0 +1,860 @@
+# The Fetcher's settings: the one file. `python -m pipeline settings.toml`.
+#
+# Every number has a default in the code; leave a line out and that default holds. The lines below are the values to
+# run with: where one is not the code's default, its comment says so. A value outside its range,
+# of the wrong type or not a number stops the start and names the setting. Nothing is clamped.
+# Keys and the alert address are never written here: they come from the environment (see the hosts below, and
+# FETCHER_DISCORD_WEBHOOK for alerts).
+
+# Who asks, sent with every request as "User-Agent: <client> (+<contact>)". The contact has no default: write an
+# address a Source's operator can reach, or the program does not start.
+# Write it without https://: some sites (behind Akamai, AMD's among them) refuse a client whose name carries a link.
+# contact = "example.org"
+# Keep the word "Fetcher" out of the name: hosts behind Akamai (Oracle, OpenJDK) refuse it and Apple limits it.
+client = "PatchTicker/0.1"
+
+store = "fetcher.sqlite"            # the SQLite file all parts share; beside this file unless a full path
+log_dir = "log"                     # one file a day
+story_words = "story_words.txt"     # the words that let a Hacker News story through, kept by hand beside this file
+unreadable_hosts = "unreadable_hosts.txt"  # the hosts whose pages the Summarizer and the Publisher never read, by hand
+news_hosts = "news_hosts.txt"       # the hosts whose every page is news to the Summarizer, kept by hand beside it
+well_known = "well_known.json"      # the Summarizer's well-known products (a step of its order), kept by hand beside this file
+libraries = "libraries.json"        # the Summarizer's list that decides a Summary's library field before the model, kept by hand beside this file
+vendors = "vendors.json"            # the known vendors (key: name), kept by hand beside it; the one file: the Publisher puts it in its target
+cnas = "cnas.json"                  # the coordinators and the CNAs filing under another vendor name, kept by hand beside it
+distributions = "distributions.json"  # the Processor's release table, pages, states and credits per distribution, kept by hand beside it
+
+interval_seconds = 60               # how often a Source is read; 10 to 86400; a Source may have its own
+past_from = ""                      # the second program, for past days (compose's `past`, started by hand): the day it starts with, as "2026-11-28" (UTC); it then asks the day before, and so on back to keep_days; empty: it asks nothing
+past_days_per_day = 1               # that program takes this many past days of each Source per day of running; 0: no limit; 0 to 90
+past_pause_waiting = 200            # its speed limit: it begins no new read while this many Incidents or more wait for a Summary, and goes on below; 0: it never pauses; 0 to 10000
+past_interval_seconds = 600         # the gap between its reads of a Source: a day, a piece of one where a Source has a window_max_seconds, or a failed read asked again; 10 to 86400
+deadline_seconds = 120              # one request, from start to last byte; 5 to 600; a host may have its own
+size_cap_bytes = 134217728          # a body over this, as it travels or unpacked, is a failure; 1 MB to 512 MB;
+                                    # a host may have its own
+requests_at_once = 32               # no more requests are out at once than this; 1 to 500
+host_requests_at_once = 2           # no more requests out to one host at once; 1 to 500 (2, not more: a host
+                                    # that is slow to answer, or never does, is not given every free request)
+host_gap_seconds = 10               # between requests to a host with no documented limit; 0.1 to 600
+retry_after_max_seconds = 3600      # a wait a host states in Retry-After is kept up to this; 0: not read at all;
+                                    # 0 to 86400 (not 0: a host that refuses and says how long is left
+                                    # alone, up to an hour)
+refused_hold_seconds = 600          # a 403, 429 or 503 that states no wait kept holds its host this long; 0: none;
+                                    # 0 to 86400 (not 0: a refusing host is not asked once a gap for hours)
+limit_share = 0.5                   # the share of a documented limit that is used; 0.05 to 0.9
+first_window_seconds = 86400        # how far back the first read of a windowed Source looks; 60 to 120 days
+window_overlap_seconds = 120        # how far a window reaches back over the one before; 0 to 86400; a Source may
+                                    # have its own (the two searches look back a day at every read)
+narrowest_window_seconds = 120      # a window that holds more than a read may take is halved, never under this (a
+                                    # minute of it is new then); 10 to 86400
+past_narrowest_window_seconds = 60  # the same for the program for past days, whose spans do not overlap; 10 to 86400
+pages_per_read = 50                 # a paged read with more pages than this fails and is redone; 1 to 1000; a Source
+                                    # may have its own
+dead_after_seconds = 60             # no sign of life from the Processor for this long: slowed; 10 to 3600
+dead_interval_seconds = 600         # while slowed, no interval is under this; 60 to 86400
+dead_turns = 3                      # slowed for this many slow intervals, then stopped; 1 to 100
+# Every part watches the other three: a part with no sign of life for its time below is told by whichever part
+# sees it first, once, and once more when it is back. Counted from the later of its last sign and the watching
+# part's own start. The Processor's time is dead_after_seconds. Each is over alive_every_seconds with idle_seconds.
+fetcher_silent_seconds = 600        # the Fetcher's; 60 to 86400
+summarizer_silent_seconds = 600     # the Summarizer's; while it is told silent, an Incident with no Summary is on the Board with nothing judged (while it lives, such an Incident waits off the Board for its Summary); 60 to 86400
+publisher_silent_seconds = 1800     # the Publisher's, whatever it publishes to; it says it is alive once a pass,
+                                    # and a pass may be long; 60 to 86400
+alert_after_failures = 3            # failed reads in a row before an alert; 1 to 100
+alert_after_refusals = 3            # a host's refusals in a row (403, 429, 503), with or without rests between,
+                                    # before one alert, and one when it answers again; never repeated while the
+                                    # refusals go on; 1 to 100; a host may have its own
+alert_repeat_seconds = 3600         # the alert again while a Source keeps failing; 60 to 86400
+alert_deadline_seconds = 10         # sending one alert may take this long; and a part whose program ends (a stop, a
+                                    # crash) waits this long at most for its alerts still going out, all of them
+                                    # (at a stop, Docker's stop_grace_period, 30 s in compose.yaml, cuts a longer
+                                    # wait); 1 to 120
+markdown_min_characters = 200       # an HTML page whose Markdown is shorter gets none: a page that shows nothing
+                                    # without JavaScript; 0 to 100000, 0: every page
+markdown_max_bytes = 5242880        # an HTML page larger than this is kept as received and not converted
+                                    # (converting takes about a second a MB); its line in the log says so;
+                                    # 64 KB to 512 MB
+pdf_max_pages = 50                  # a PDF's text is kept beside it as an HTML page's Markdown is; a PDF of more
+                                    # pages is kept as received and its line in the log says so; 1 to 5000
+pdf_max_characters = 500000         # and a PDF whose text is longer than this; 1000 to 50000000
+log_days = 30                       # a log file is kept this many days; 1 to 365
+status_every_seconds = 600          # a status line in the log this often (requests out, the store's size); 10 to 86400
+asked_at_once = 24                  # no more Asked addresses out at once; the rest of requests_at_once is the Sources';
+                                    # 1 to 500 (24, not all 32: slow pages never hold every Source back)
+asked_refusals = 10                 # an Asked address that gave no page this many times in a row rests; and all of a
+                                    # host's resting Asked addresses rest asked_rest_seconds when they are refused
+                                    # (403, 429, 503) this many times in a row across its pages; 1 to 1000
+asked_rest_seconds = 604800         # this long when the last was a refusal (a 4xx, 429, 503), then it is asked
+                                    # again; refused as often again, it rests again; 3600 to 30 days
+asked_failing_rest_seconds = 86400  # this long when the last was no answer at all or another 5xx; 3600 to 30 days
+store_wait_seconds = 30             # how long a write waits for another part's before it fails; 1 to 600
+body_zlib_level = 6                 # a body is kept in the store compressed with zlib at this level; 1 to 9
+disk_free_alert_bytes = 1073741824  # less free on the store's disk than this: an alert, and one when there is room
+                                    # again; 0: none; 0 to 1 PB
+
+# The Processor's numbers. Every part reads this one file.
+keep_days = 90                      # an item whose own date is further back is dropped; an Incident ends then; 1 to 3650
+alive_every_seconds = 30            # how often a part says it is alive (the Fetcher too); with idle_seconds under dead_after_seconds; 1 to 600
+idle_seconds = 1                    # with nothing to work, how long before it looks again; 0.1 to 60
+track_interval_seconds = 600        # how often an Asked address of an Incident is fetched again; 10 to 86400
+track_days = 14                     # for how long, from when the Incident was started; 1 to 365
+track_days_urgent = 30              # the same at the urgent level; never under track_days; 1 to 365
+urgent_score = 9.0                  # urgent: listed as attacked, or a score of this or more; and the Highlights base
+                                    # of a row with no score that is attacked or provisionally highest; 0 to 10
+gather_hours = 48                   # one Product's CVEs published within this of each other are gathered; 1 to 720
+gather_min_cves = 2                 # once there are this many; 2 to 1000
+unreadable_alert_after = 3          # answers in a row of one Source that cannot be read, before one alert; 1 to 100
+                                    # (also: pages in a row of a host with page_published that state no time there;
+                                    # and answers in a row of one Source that hold an entry with no date, not taken)
+reread_tries = 3                    # a windowed Source's span that could not be read is asked again this often, then
+                                    # one alert names it (python -m pipeline.past reads it by hand); 1 to 100
+emptied_entries = 12                # a feed that gave this many entries in one answer and then gives none is told of; 1 to 1000
+emptied_alert_after = 3             # after this many of its answers in a row with no entry: one alert, and one when entries come again; 1 to 100
+record_retry_seconds = 600          # how often a record not yet as named is asked again; 60 to 86400
+record_tries = 6                    # answers of a missing (404) or unreadable record before its asking ends; 1 to 100
+record_wait_seconds = 604800        # a safety net: the latest a record's asking is kept; 600 to 30 days
+record_date_slack_seconds = 1       # how far a record's own date may lag its naming and still be it; 0 to 86400
+# A page the Summarizer names is asked for until its first answer, whatever that answer is.
+page_retry_seconds = 600            # how often it is asked until then; 60 to 86400
+page_wait_seconds = 86400           # a safety net: the latest it is asked; 600 to 30 days, not under the retry
+# A distribution's per-CVE lookup, asked at its change signal: of a held CVE that a gate Source (Debian's, Alpine's)
+# knows.
+lookup_days = 7                     # how long a lookup lives from its first ask; 1 to 90
+lookup_more_days = 30               # and how much longer once it has a line; 0 to 365
+lookup_retry_seconds = 600          # how often an ask with no answer yet is sent again (until the life ends); 60 to 86400
+lookup_tries = 6                    # unreadable answers of one ask in a row before it ends (the next change asks
+                                    # again); 1 to 100
+notice_keep_days = 37               # how long a notice that gives no held CVE a row is kept (a lookup's life); 1 to 365
+# FIRST's EPSS files: a day's file is compared with the day before's once, when its day comes; a CVE that rose is
+# recorded, held or not, and shown nowhere by the Processor.
+epss_history_days = 14              # the newest files kept; a riser's score must pass its highest in them; a whole number, 1 to 90
+epss_mass_delta = 0.1               # a CVE whose score moved up or down this much from the day before is a mover; 0.01 to 1
+epss_mass_movers = 100              # a day with this many movers records no rise; a whole number, 1 to 1000000
+epss_record_rise = 0.1              # a rise of this much over the day before and over that highest score is recorded; 0.01 to 1
+# An Incident's attention, a term of the Highlights score the Processor writes beside its list of Mentions.
+attention_notice = 3                # a national CERT's notice among its Mentions adds this; 0 to 100
+attention_curator = 2               # a round-up's post adds this; 0 to 100
+attention_points = 3                # a story's points add one for each attention_points_per, up to this; 0 to 100
+attention_points_per = 100          # that many points of a story add one; 1 to 100000
+attention_repos = 1                 # attention_repos_from repositories or more add this; 0 to 100
+attention_repos_from = 5            # that many repositories; a whole number, 1 to 1000
+attention_max = 8                   # its attention is this at most; 0 to 100
+day_utc_offset_hours = 9            # the clock of "the day it starts" (Korean time); a start takes nothing from
+                                    # before that day's midnight; -12 to 14
+
+# The Summarizer's. The API key comes from the environment (FETCHER_ANTHROPIC_API_KEY), never from this file.
+model = "claude-haiku-5-5"          # the model every request asks; a model id
+effort = "low"                      # how hard it thinks: low, medium or high
+max_tokens = 8000                   # the reply limit of a Summary's request; 1000 to 64000
+max_tokens_retry = 16000            # the same once a reply was cut, or with more than two pages; max_tokens to 64000
+max_tokens_group = 32000            # the same for an Incident of more than one CVE, from its first try, and for a request of per-CVE lines; max_tokens to 64000
+summary_writer = "today"            # who writes a Summary: today (the Summarizer as it was) or v3 (both languages in one reply, sent back once with the faults code finds; no review, and not with batch = true)
+effort_v3 = "low"                   # how hard the model thinks for v3's draft: low, medium or high
+effort_v3_mend = "medium"           # the same for the request that sends the draft back (measured with this at medium: the draft at low and at high, 12-24 and 12-25)
+max_tokens_v3 = 64000               # the reply limit of v3's draft; 1000 to 64000
+max_tokens_v3_mend = 16000          # the same for the request that sends the draft back; 1000 to 64000
+max_tries = 3                       # refused replies of one Summary or quick title before it is given up; 1 to 10
+max_summaries = 3                   # Summaries of one Incident it asks by itself (one named to `again` is not counted); past it only new CVEs ask; 1 to 20
+request_timeout_seconds = 600       # one request to the model, to its whole reply; 10 to 3600
+request_timeout_seconds_v3 = 1500   # the same for a request of the writer v3, whose replies are longer, and how long after its first asking a mend the platform fails is asked again at all; 10 to 3600
+titles_per_request = 10             # Incidents whose quick titles go in one request; 1 to 50
+max_tokens_titles = 16000           # the reply limit of a quick titles request; 1000 to 64000
+summaries_at_once = 6               # Summaries' requests in flight at once; 1 to 32
+rank_again_seconds = 300            # while the Processor's marks move, the order is ranked again at most this often (a ranking reads every due Incident; at once when the order runs out); 0 to 3600, 0 at every mark
+candidate_days = 7                  # a candidate (asked before the rest) is published within this, or newly attacked; the candidates published or listed as attacked within this go before the older ones; 1 to 90
+candidate_score = 7.0               # a score of this or more makes a candidate; and the Highlights base of a row with
+                                    # no score that is provisionally high; 0 to urgent_score
+buzz_points = 100                   # a story with this many points or more makes a candidate; 1 to 100000
+probe_seconds = 600                 # while the budget is out, how often one small request tries it; 10 to 86400
+error_wait_seconds = 60             # after any other error of the platform, before it is asked again; 1 to 3600
+error_alert_after = 3               # such errors in a row before one alert, and of one mend of the writer v3 before its draft is stored unmended; 1 to 100
+pages_per_summary = 4               # page texts in a Summary's input, the best picked first; 1 to 20
+page_chars = 8000                   # of each page's text; a longer one keeps its sentences about the Incident; 500 to 100000
+mentions_listed = 60                # Mention lines in the input; the rest are counted by kind; 1 to 1000
+cves_in_full = 12                   # CVEs whose whole record is in the input; the rest by description only; 1 to 100
+other_cves_chars = 400000           # the input's length up to which the rest's descriptions go in; 1000 to 2000000
+sheet_gate_pages = 4                # pages to read among the first sheet_pages an Incident needs for page sheets; 1 to sheet_pages
+sheet_max_cves = 12                 # an Incident with more CVEs gets no page sheets; 1 to 1000
+sheet_pages = 10                    # the pages a page sheet is made of, the best first; pages_per_summary to 50
+sheet_page_chars = 30000            # of a page's kept text, read by its sheet; 1000 to 500000
+lines_per_request = 30              # a group's per-CVE lines past its Summary's own: CVEs a request; 1 to 200
+lines_rounds = 2                    # and at most these rounds of them per Summary; 0 (none) to 10
+lines_days = 30                     # and only for an Incident first seen within these days; 1 to 365
+same_event_candidates = 20          # other CVE-less Incidents a CVE-less one's Summary is shown; 0 to 200
+same_event_days = 7                 # of those published within these days; 1 to 90
+same_event_cve_candidates = 10      # Incidents with a CVE a CVE-less one's Summary is shown, their stored product named in its input; 0 to 200
+review = true                       # a checked Summary is read once more by the model before it is stored; true or false
+review_max_chars = 60000            # a longer entry is reviewed without its per-CVE lines, past it again not at all; 1000 to 1000000
+page_opening_sentences = 4          # a long page's text keeps its opening sentences, then those about the Incident; 1 to 50
+page_neighbour_chars = 400          # a kept sentence shorter than this keeps a neighbour on each side; 0 (none) to 100000
+page_own_chars = 4000               # past a long page's cut, the Incident's own lines (its CVE ids, products whole) up to this; 0 (none) to 100000
+page_section_chars = 3000          # past a long page's cut, the rest of each Workarounds, Mitigation, Solution or Remediation section up to this; 0 (none) to 100000
+product_word_chars = 4              # a word of a product's name this long or longer picks a long page's sentences; 1 to 50
+retry_limit_pages = 2               # a Summary with more page texts is asked with max_tokens_retry from its first try; 1 to 20
+title_line_chars = 300              # of an Incident's brief text in a quick titles request; 50 to 5000
+reason_chars = 400                  # of the reason of a refused or failed try, kept and sent back with the next try; 100 to 5000
+review_quote_chars = 70             # of each quote of a review's finding in that reason; 10 to 1000
+review_problem_chars = 110          # of the finding's problem sentence; a problem, two quotes and 60 more fit reason_chars; 10 to 1000
+score_reach_chars = 400             # how far back from a score on an advisory page its CVE ID is looked for; 0 to 10000
+score_tail_chars = 300              # how far after a score its vector and its version are looked for; 0 to 10000
+same_event_address_chars = 200      # a same-event candidate with a longer address is not listed; 10 to 2000
+same_event_title_chars = 100        # a candidate's title in the list is cut to this; 10 to 1000
+same_event_products_chars = 80      # and its products; 10 to 1000
+same_event_affected_chars = 160     # and its English conditions; 10 to 1000
+sheet_min_chars = 200               # a page with less kept text than this gets no page sheet; 0 to 100000
+batch = false                       # the Summaries of the Incidents that are no candidates and their reviews by Message Batch at half price (an Incident whose first Summary goes in a batch is not on the Board until the batch lands); true or false
+batch_lines = true                  # a group's per-CVE lines past its Summary's own by Message Batch, at half price; the site says they are awaited until the batch lands; true or false
+batch_min = 100                     # a batch of Summaries goes when this many wait; 1 to 10000
+batch_wait_hours = 0.5              # or when the oldest of them was first seen this long ago; 0 to 24
+batch_days = 30                     # only Incidents first seen within these days go in one; 1 to 365
+batch_max = 200                     # requests in one batch at most; 1 to 10000
+batch_poll_seconds = 600            # how often the pending batches are looked at; 10 to 86400
+batch_clock_slack_seconds = 300     # how far this host's clock and the platform's may be apart, when a batch whose making was not answered is looked for in the platform's list; 0 to 3600
+judge_notices = false               # a vendor's notice item is judged advisory or discussion before its Incident's Summary; true or false
+judge_text_chars = 2000             # of a notice item's text in that judgment; 100 to 100000
+judge_products = 8                  # of the vendor and product pairs its CVE records name, in that judgment; 1 to 100
+judge_passing = false               # a written item (a story, an article, a mailing-list message, a round-up; not a repository) is judged about each Incident with a CVE it is a Mention of, or naming it only in passing, before that Incident's Summary; one in passing is not read for it; true or false
+passing_incident_chars = 2000       # of the Incident's CVEs, products and record descriptions in that judgment; 100 to 100000
+passing_text_chars = 10000          # of the item's text in that judgment: every sentence naming the Incident's CVEs, then the text nearest them, then its opening; one whose naming sentences alone pass this is not asked and read as today; 100 to 100000
+co_listed_max = 20                  # one product name under two vendors that one record lists together is one Product only in a record of at most this many Products, 1: never so; 1 to 1000
+sheet_hosts = 2                     # a page sheets' fact (a fixed row, a name, the upstream project, the component's word pair) is trusted when this many hosts give it; 2 to 10
+coined_name_titles = 2              # a name-looking word this many of the Incident's Mention titles carry is added to its titles; 2 to 20
+attack_denial_words = 10            # a report of attacks stands unless a denial ("no", "not") is among this many words before it in its clause; 1 to 50
+attack_hedge_words = 5              # nor a hedge ("could", "if") among this many; 1 to 50
+# an input holding none of these (any case), nor a will-not-be-fixed word, says nothing of a fix being absent or still to come: a reply opening "There is no fix yet." on it opens "No source names a fixed version yet." instead
+fix_absent_words = ["no fix", "not fixed", "unfixed", "unpatched", "no patch", "patched versions none", "not yet", "awaits", "awaiting", "until a fix", "not plan", "cannot be updated", "has not been", "will be fixed", "will be released", "is not available", "no fixed", "no solution", "0-day", "zero-day", "no verified fix", "impossible to update", "unmaintained", "proposed patch", "no known fix", "not responded", "has not responded"]
+
+# The Publisher's.
+page_days = 90                      # an Incident's page is written, and it is on the Board's files, while first seen within these days (the site's own); 1 to 3650
+page_keep_days = 365                # a page the sitemaps listed is kept, frozen, this long after first seen; its CVEs map to it as long (the site's PAGE_KEEP_DAYS); 1 to 3650, at least page_days
+recent_days = 7                     # the week file holds the Board's Incidents first seen within these days (the site's own); 1 to 90
+rows_whole_newest = 100             # rows.json holds this many of the Board's newest whole, the rest as light rows; 0 to 10000
+rows_first = 500                    # rows.json holds the week's newest this many by first seen, to the end of that day, and the Highlights; the older days from board/days/ (1000000: the whole week, as at a deploy until the site reads the day files); 1 to 1000000
+rows_whole_bytes = 50000            # a row rows.json holds whole by rank is light when its document is larger than this (its page this pass's document); 1000 to 100000000
+highlights = 20                     # and the week's Highlights whole, this many (the site's own); 0 to 100
+highlight_days = 7                  # the Highlights among those published within these days (the site's own); 1 to 90
+# The Highlights score: the base times highlight_base_times, the tier's weight (a corroborated row with a well-known
+# product), the urgency (attacked, else the highest level), recency, the stamped attention; less highlight_penalty for
+# each row chosen that is the same.
+highlight_base_times = 5            # the base (its CVSS, or its floor) counts this many times; 0 to 100; the site's highlightScore 5 (web/board.mjs): changed here alone, board/rows.json's whole rows are not the site's Highlights
+highlight_tier_1 = 14               # a tier 1 product's weight; 0 to 100; the site's WIDE_USE[1] (web/board.mjs): changed here alone, board/rows.json's whole rows are not the site's Highlights
+highlight_tier_2 = 10               # a tier 2 product's; 0 to 100; the site's WIDE_USE[2] (web/board.mjs): changed here alone, board/rows.json's whole rows are not the site's Highlights
+highlight_tier_3 = 5                # a tier 3 product's; 0 to 100; the site's WIDE_USE[3] (web/board.mjs): changed here alone, board/rows.json's whole rows are not the site's Highlights
+highlight_known_tier = 3            # the tier of a well-known product the list gives none; 1 to 3; the site's tierOf 3 (web/board.mjs): changed here alone, board/rows.json's whole rows are not the site's Highlights
+highlight_urgent_attacked = 12      # an attacked row adds this; 0 to 100; the site's highlightScore 12 (web/board.mjs): changed here alone, board/rows.json's whole rows are not the site's Highlights
+highlight_urgent_highest = 3        # else a row at the highest level; 0 to 100; the site's highlightScore 3 (web/board.mjs): changed here alone, board/rows.json's whole rows are not the site's Highlights
+highlight_recency = 15              # recency: this, halved every highlight_half_life_days since published; 0 to 100; the site's RECENCY (web/board.mjs): changed here alone, board/rows.json's whole rows are not the site's Highlights
+highlight_half_life_days = 2        # 0.1 to 30; the site's HALF_LIFE_DAYS (web/board.mjs): changed here alone, board/rows.json's whole rows are not the site's Highlights
+highlight_penalty = 10              # less this for each row already chosen that is the same; 0 to 100; the site's SAME_PENALTY (web/board.mjs): changed here alone, board/rows.json's whole rows are not the site's Highlights
+sweep_minutes = 10                  # the Board's files are written this often (the site's "refreshed every 10 minutes"); 1 to 50
+bulk_seconds = 120                  # one pass writes the documents (the pages, the check documents, the day lists, the CVE map and their indexes) this long at most, the rest at the next pass; the Board's files and the status in every pass; 1 to 600
+cards_per_pass = 200                # a whole pass draws and writes this many link-preview cards (og/<lang>/<slug>.png) at most, the newest first seen first, the rest at later passes; 0 draws none; 0 to 10000
+delete_jump_hours = 48              # a clock this far ahead of the last whole pass holds every write until `python -m pipeline.publisher.accept clock`; 2 to 8760
+indexnow = false                    # every sweep_minutes at most, posts the sitemap-listed pages written since to IndexNow (key FETCHER_INDEXNOW_KEY, refused at start when missing); true or false
+indexnow_deadline_seconds = 10      # the post may take this long; 1 to 120
+indexnow_urls = 10000               # and may hold this many addresses at most (a page is two, its Korean and English), the rest at the next; 2 to 10000
+bucket = false                      # writes the site's bucket (FETCHER_R2_ENDPOINT, FETCHER_R2_ACCESS_KEY_ID, FETCHER_R2_SECRET_ACCESS_KEY, FETCHER_R2_BUCKET, refused at start when one is missing); false: the service publishes nothing; true or false
+brotli_paths = ["board/recent.json", "board/rows.json", "board/days/"]  # stored brotli with Content-Encoding br (the two Board files a phone loads first, and every file under a folder ending in "/": the day files)
+brotli_quality = 10                 # of that compression; 0 to 11
+cache_seconds = 30                  # Cache-Control max-age of every object (the page checks status.json every 30 s); 0 to 86400
+bucket_deadline_seconds = 30        # one request to the bucket may take this long to connect, and as long to answer; 1 to 300
+bucket_tries = 3                    # the client tries one request this many times; 1 to 10
+target_wait_seconds = 60            # with the bucket refusing or out of reach, how long before the service tries again; 1 to 3600
+delete_least = 2                   # a pass deleting more than half of a kind of file holding at least this many withholds those deletes until `python -m pipeline.publisher.accept deletes`; 1 to 10000
+delete_share = 0.5                  # "more than half": a pass deleting more than this share of such a kind; 0.05 to 0.95
+picker_days = 90                    # board/products.json: the Products of the Board's Incidents first seen within these days (the site's own); 1 to 3650, at most page_days
+others_days = 30                    # board/others.json: a Product's Board Incidents published within these days (the site's own); 1 to 3650, at most page_days
+others_least = 2                    # and only a count of this many or more; 1 to 100
+product_page_min = 3                # a product page with fewer Incidents is thin (the site's PRODUCT_PAGE_MIN); 1 to 100
+sitemap_sites = 3                   # the sitemaps list a page with a CVE that is not well known nor attacked once
+                                    # this many sites tell of it, its CVE records aside; 1 to 100
+feed_limit = 200                    # board/feed.json (/feed.xml): the newest search-worthy Incidents, whole; 1 to 2000
+feed_all_limit = 600                # board/feed-all.json (/feed/all.xml): the newest Board Incidents, light; 1 to 5000
+cves_shown = 5                      # a light entry (the check documents, the day lists, feed-all.json) carries this many of its CVE IDs and their count; 1 to 100
+epss_rise = 0.2                     # an EPSS rise of the Processor's of this much or more is shown (epss/<slug>.json, board/epss-rises.json) while today's score is still its score before it plus this much; 0.01 to 1
+epss_rise_days = 7                  # and from the day it rose for this many days (FIRST's days, the day it rose the first); 1 to 90
+site_address = "https://patchticker.com"       # the links in the published files to the site's pages begin with this: an http or https address of a host and a port at most, no slash at its end; a test run names its own, so its pages never send a reader to the live site
+data_address = "https://data.patchticker.com"  # and those to the data's files (a page's document) with this: the same, a path allowed
+
+# The Processor's, where it makes the distribution rows.
+notice_hours = 24                   # an Ubuntu notice's fix shows until the VEX file is read this long after the notice; 1 to 720
+
+# The Processor's: what is taken out of a page's Markdown before the page is hashed and kept, so that what changes at
+# every read with no news in it is not taken for a change. A list of patterns (Python's `re`, ^ and $ at every line);
+# this one holds for every page, and a host has its own list under [host."name"]. Found by measuring stored pages.
+page_strip = [
+    '/cdn-cgi/l/email-protection#[0-9a-f]+',  # Cloudflare hides a mail address behind a link that differs each time
+]
+
+# ---------------------------------------------------------------------------------------------------------------
+# What a host may have of its own in [host."name"]. In the range of the value for every host above, which it
+# keeps when it has none: gap_seconds (for host_gap_seconds), host_requests_at_once, deadline_seconds,
+# size_cap_bytes, retry_after_max_seconds, refused_hold_seconds, asked_refusals, asked_rest_seconds,
+# asked_failing_rest_seconds, limit_share, alert_after_refusals. Only in a host's entry: limit_requests with
+# limit_window_seconds, key_header with key_env (and key_prefix), page_strip, page_published, and own_pages = false
+# (a forum: none of its addresses is asked as a page; never beside limit_requests).
+#
+# Hosts with a documented limit (requests per window; the Fetcher uses limit_share of it) or with a key.
+# A key is named by the environment variable that holds it. Without the variable the requests go without a key.
+# The limits written here are the ones for requests WITHOUT a key or token; with one, raise them as noted.
+
+[host."services.nvd.nist.gov"]
+limit_requests = 5                  # "5 requests in a rolling 30 second window"; 50 with a key
+limit_window_seconds = 30
+key_header = "apiKey"
+key_env = "FETCHER_NVD_API_KEY"
+
+[host."api.github.com"]
+limit_requests = 10                 # search: 10 a minute unauthenticated; 30 with a token
+limit_window_seconds = 60
+key_header = "Authorization"
+key_prefix = "Bearer "
+key_env = "FETCHER_GITHUB_TOKEN"
+
+[host."raw.githubusercontent.com"]   # the CVE list's log and every CVE record: no published limit. The list names
+gap_seconds = 1                     # hundreds of CVEs at once: 10
+host_requests_at_once = 10          # start together, then 1 s; one at a time, 1,100 records took 20 minutes. Under
+                                    # asked_at_once (24): a host that hangs holds 10 slots for deadline_seconds, never
+                                    # all 24. A host's own count: 1 to 500; never with a documented limit.
+
+[host."hn.algolia.com"]
+limit_requests = 10000              # "10,000 per hour" from one address
+limit_window_seconds = 3600
+
+# Hosts with a deadline of their own. Each had requests cut at the 120 s for every host in earlier runs while its
+# slowest answer took a fraction of that; its deadline is twice that slowest answer, rounded up to 5 s, so no answer
+# seen would have been cut.
+[host."www.sophos.com"]
+deadline_seconds = 10               # 90 of 1,585 requests cut.
+
+[host."secdb.alpinelinux.org"]
+deadline_seconds = 15               # 2 of 9,198 cut.
+
+[host."www.synology.com"]
+deadline_seconds = 20               # 2 of 1,644 cut.
+
+# Hosts whose pages differ at every read.
+[host."fortiguard.fortinet.com"]
+deadline_seconds = 15               # 1 of 543 cut.
+page_strip = ['\?v=\d+']            # the number of the site's build, on every image's address
+
+[host."www.facebook.com"]
+page_strip = ['privacy_mutation_token=[^)&\s]+', 'l\.php\?u=[^)\s]+']  # tokens in the links of the page's frame
+
+[host."symfony.com"]                # the menu above the advisory; the job advert, the banners and the footer below
+page_strip = ['(?s)\A.*?^(?=# )', '(?s)^❤️ \*\*Help the Symfony project!\*\*.*\Z']
+
+[host."www.asustor.com"]            # the help widget shows other questions each time
+page_strip = ['(?s)^Ask AI Jack$.*?^\*Please note: AI-generated content[^\n]*$']
+
+# What stands below the article is another page at every read: other adverts in another order, the list of popular
+# stories, the age written beside each comment. One article read three times (75 s and 6 h apart, 2026-12-03); where
+# the article ends, looked at in the 37 kept ones (32 have the heading, all 37 the list of popular stories, once).
+[host."www.bleepingcomputer.com"]
+page_strip = [
+    '(?s)^### Related Articles:$.*\Z',  # all below the article: the related articles, the next one, the comments, the lists and adverts under them
+    '(?s)^Popular Stories$.*\Z',        # a page without that heading (a sponsor's post): from the list of popular stories down
+    '^\[!\[[^\]\n]*\]\(https?://www\.bleepstatic\.com/c/[a-z]/[^)\s]*\)\]\([^)\s]*\)$',  # a banner above or inside the article: a line that is only a linked picture from the site's folder of adverts
+    '^\* \[\d+\]\(https?://www\.bleepingcomputer\.com/[^)\s]*#comments\)$',  # the count of comments, under the title
+]
+
+# Where this host's pages, as received, state the time they were published (a pattern whose one group holds it). A
+# notice of a notice Source is dated by it, because the feed dates a notice by its last revision. Pages of it that
+# state none there, unreadable_alert_after of them in a row: one alert (the markup changed, and its notices keep their
+# feed's date).
+[host."security.paloaltonetworks.com"]
+page_published = 'article:published_time" content="([^"]+)"'
+
+# A host that limits by rate and states no number. Looked up 2026-12-03: its robots.txt gives no Crawl-delay and does
+# not disallow the pages read here; Apple's site terms of use (dated Nov. 20, 2009) say no "robot" or "other automatic
+# device" may "access, acquire, copy or monitor any portion of the Site" and state no rate. What earlier runs' logs
+# hold of it: the list, asked once an hour, was answered every time (44 of 44); a second request 214 s after it was
+# refused (429, no Retry-After) 15 times of 45, all under the client's old name; under today's name it was asked 10
+# times in all, each answered. So one request each 600 s, the longest gap a host may have: 144 requests a day at most,
+# the list's 24 among them. A start takes no release from before its own day, so no page is asked then; the pages
+# asked are those of the releases that came out while the program ran, each for as long as its Incident is tracked
+# (track_days), again and again as an Incident's page is (track_interval_seconds). The gap leaves 5 pages an hour
+# beside the list: ten tracked at once (a day's releases) are each asked about every 2 hours, not every 10 minutes. A
+# page never asked goes before those asked before: a new release's page is asked within two gaps, ten new ones of a
+# day within two hours.
+[host."support.apple.com"]
+gap_seconds = 600
+
+# FIRST's EPSS file. Its limit and terms looked up 2026-12-03 on FIRST's FAQ and data page (www.first.org/epss/faq,
+# www.first.org/epss/data): free, no registration, "pulling this file once per day", attribution requested; no limit
+# stated for the file (the API's "1000 requests per minute" is not used). No number of its own: the values for every
+# host hold, and its one Source asks once a day. The file was 2,920,995 bytes of gzip on 12-03, under size_cap_bytes.
+[host."epss.empiricalsecurity.com"]
+
+# ---------------------------------------------------------------------------------------------------------------
+# The Sources. A plain Source is a name and an address; adding one is one entry here. `kind` says what a Source is to
+# the Processor, which does not start while a Source has none: notice (a vendor's own notices), cve-list,
+# attack-listing, nvd, mailing-list, national-notice, round-up, news, stories, repositories, facts (it adds facts to
+# an Incident that is there and starts none). A Source asked "since a time" has the window in its address: {since_iso}
+# {until_iso} {since_epoch} {until_epoch}; {since_iso_whole} {until_iso_whole}: the same as {since_iso} {until_iso} in
+# whole seconds, the window widened to them (since rounded down, until up), for a list that refuses milliseconds. A
+# paged Source names how its answer says where the next page is: offset_total, page_count or link_header; or
+# before_last: the page it lands on names the one before it, which is asked, and the read ends (a forum thread).
+# date_only = true: the Source writes a day with no time (its entries' time is 00:00:00); such an entry is kept as a
+# day alone, the written day, and shown with no time. Only on a Source whose answers are a feed's entries.
+# bucket_requests with bucket_window_seconds: a documented limit of the host's that counts this Source's requests
+# apart from the host's own limit (GitHub's "core" beside its search). Its reads then follow one another at its
+# interval, after a stop too, and the program does not start when they could pass limit_share of it: every Source of
+# the host that names it counted together, (bucket_window_seconds / interval_seconds, rounded up, + 1) x
+# pages_per_read each.
+
+[[source]]
+name = "kev"
+address = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+kind = "attack-listing"
+conditional = true                  # 1.9 MB (0.2 MB as it travels) a minute: CISA answers 200 to its own strong ETag
+                                    # and 304 to the date, alone or beside the ETag (five requests, 12-03 14:00 KST)
+
+[[source]]
+name = "cve-delta"                  # the CVE list's delta log: the whole 30-day log each time
+address = "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/deltaLog.json"
+kind = "cve-list"
+interval_seconds = 300              # 25 MB each time (1.5 MB as it travels); the list is updated about every 7 minutes
+conditional = true                  # a weak ETag and no date: GitHub answers 304 to the ETag as given (two requests,
+                                    # 12-03 00:37 KST), so the log comes whole only when it changed
+
+[[source]]
+name = "nvd"
+address = "https://services.nvd.nist.gov/rest/json/cves/2.0?lastModStartDate={since_iso}&lastModEndDate={until_iso}&resultsPerPage=2000"
+paging = "offset_total"
+kind = "nvd"
+window_max_seconds = 10368000       # NVD's widest range: 120 days; a longer gap is read as several windows
+
+[[source]]
+name = "oss-security"
+address = "https://seclists.org/rss/oss-sec.rss"
+kind = "mailing-list"
+
+[[source]]
+name = "hn-stories"
+address = "https://hn.algolia.com/api/v1/search_by_date?tags=story&hitsPerPage=1000&numericFilters=created_at_i%3E{since_epoch}%2Ccreated_at_i%3C{until_epoch}"
+kind = "stories"
+paging = "page_count"
+window_overlap_seconds = 43200      # every read asks the last 12 hours. 12 hours held 600 at the most. A span that
+                                    # holds more is asked half as wide, its newest part, for as long as that is. One
+                                    # request a read, of about 0.6 MB: 60 an hour, with hn-points 120, against the
+                                    # 5,000 of the host's 10,000 that are used.
+window_max_seconds = 50400          # after a stop: 14 hours a window, so 2 hours on at each, one after another
+chain_overlap_seconds = 21600       # what is received is kept 90 days as a chain, not as every minute's copy: the
+                                    # newest read, and of the older ones those that overlap the next kept one by 6
+                                    # hours (about one every 6 hours, 0.6 MB each: some 220 MB in 90 days). A story
+                                    # listed within 6 hours of when it was made is in a kept answer; 60 to 43200,
+                                    # and never more than half the span a read asked
+
+[[source]]
+name = "hn-points"                  # the latest stories with 100 points or more, newest first
+address = "https://hn.algolia.com/api/v1/search_by_date?tags=story&hitsPerPage=1000&attributesToRetrieve=points&numericFilters=points%3E%3D100"
+kind = "facts"
+
+[[source]]
+name = "github-search"
+address = "https://api.github.com/search/repositories?q=CVE+in:name,description,topics+created:{since_iso}..{until_iso}&sort=updated&per_page=100"
+kind = "repositories"
+paging = "link_header"
+window_overlap_seconds = 86400      # every read asks the last day. A repository is listed when its text names "CVE",
+                                    # often after it was created. No README in the search: a CVE is read only from the
+                                    # name, the description and the topics. One search returns at most 1,000 results.
+                                    # That is up to 6 pages a read, against the 5 requests a minute used of the 10
+                                    # allowed without a token: on such a day a read takes longer than a minute and the
+                                    # next follows when it ends (the limit is never passed, the reads come less
+                                    # often). With a token, 15 a minute.
+window_max_seconds = 108000         # after a stop: 30 hours a window, so 6 hours on at each, one after another
+chain_overlap_seconds = 43200       # kept 90 days as a chain, as the stories: about one read every 12 hours (up to
+                                    # 2.9 MB each: some 520 MB in 90 days). A repository listed within 12 hours of
+                                    # when it was made is in a kept answer
+
+[[source]]
+name = "bleepingcomputer"
+address = "https://www.bleepingcomputer.com/feed/"
+kind = "news"
+
+[[source]]
+name = "securityweek"
+address = "https://www.securityweek.com/feed/"
+kind = "news"
+
+[[source]]
+name = "risky-biz"
+address = "https://news.risky.biz/rss/"
+kind = "round-up"
+
+[[source]]
+name = "curator-beehiiv"
+address = "https://rss.beehiiv.com/feeds/xgTKUmMmUm.xml"
+kind = "round-up"
+
+[[source]]
+name = "kisa"
+address = "https://www.boho.or.kr/kr/rss.do?bbsId=B0000133"
+kind = "national-notice"
+
+[[source]]
+name = "synology"
+address = "https://www.synology.com/api/rssfeed/security/en-global"
+kind = "notice"
+vendor = "synology"                 # a notice Source's own vendor, as its CVE records spell it (a name or a list): an
+                                    # item whose Incident's records all name it alone is settled an advisory with no
+                                    # request; left out, every item is asked
+date_only = true                    # a day with no time (its entries' time is 00:00:00, 133 of 449 kept): such an
+                                    # entry is kept as a day alone, shown with no time
+
+[[source]]
+name = "drupal"
+address = "https://www.drupal.org/security/rss.xml"
+kind = "notice"
+vendor = "drupal"
+
+[[source]]
+name = "fortinet"
+address = "https://filestore.fortinet.com/fortiguard/rss/ir.xml"
+kind = "notice"
+vendor = "fortinet"
+date_only = true                    # a day with no time (00:00:00 -0700, 50 of 50 kept): kept as a day alone
+
+[[source]]
+name = "paloalto"
+address = "https://security.paloaltonetworks.com/rss.xml"
+kind = "notice"
+vendor = "palo_alto_networks"
+
+[[source]]
+name = "grafana"
+address = "https://grafana.com/security/security-advisories/index.xml"
+kind = "notice"
+vendor = ["grafana", "grafana_labs"]   # "Grafana Labs" in some of its records (CVE-2025-3717, CVE-2025-41116)
+date_only = true                    # a day with no time (00:00:00, 100 of 100 kept): kept as a day alone
+
+[[source]]
+name = "sophos"
+address = "https://www.sophos.com/en-us/security-advisories/feed"
+kind = "notice"
+vendor = "sophos"
+date_only = true                    # a day with no time (00:00:00, 10 of 10 kept): kept as a day alone
+
+[[source]]
+name = "chrome-releases"
+address = "https://chromereleases.googleblog.com/feeds/posts/default/-/Stable%20updates/Desktop%20Update?max-results=5"
+kind = "notice"
+vendor = "google"
+# A post lists the CVEs of releases before too: only its title names CVEs; each record joins the post it cites.
+cves_from = "title"
+
+[[source]]
+name = "sonicwall"
+address = "https://psirtapi.global.sonicwall.com/api/v1/vulnsummary/?srch=&vulnerable_products=&ord=-advisory_id"
+kind = "notice"
+vendor = "sonicwall"
+reader = "sonicwall"                # its answer is a list of advisories (JSON), not a feed: read by the reader of that name
+date_only = true                    # a day with no time (00:00:00, 9 of 226 kept): kept as a day alone
+
+[[source]]
+name = "apple"                      # no feed: its security releases are a table on a page (290 KB), a release a row
+address = "https://support.apple.com/en-us/100100"
+kind = "notice"
+vendor = "apple"
+reader = "list"                     # the page's Markdown copy is read as a list; `columns` says which column of its
+columns = { title = 1, address = 1, day = 3 }  # table holds an entry's title, its address (the link) and its day
+interval_seconds = 3600             # the one spacing its host answered every time; see [host."support.apple.com"].
+                                    # A row names no CVE (they are on the release's page) and its day has no time,
+                                    # so a release is dated when it is first seen.
+
+[[source]]
+name = "debian-tracker"             # 90 MB (15 MB as it travels); rebuilt as data lands, served cached up to 1 h
+                                    # (measured 12-01)
+address = "https://security-tracker.debian.org/tracker/data/json"
+kind = "facts"
+gate = true                          # a CVE its data knows may be looked up
+interval_seconds = 3600
+conditional = true                   # answers 304 to the date header
+
+[[source]]
+name = "arch-issues"                 # 0.9 MB (83 KB as it travels), no validator: read whole
+address = "https://security.archlinux.org/issues/all.json"
+kind = "facts"
+interval_seconds = 600
+
+[[source]]
+name = "alpine-3.24-main"
+address = "https://secdb.alpinelinux.org/v3.24/main.json"
+kind = "facts"
+gate = true                          # a CVE its data knows may be looked up
+
+[[source]]
+name = "alpine-3.24-community"
+address = "https://secdb.alpinelinux.org/v3.24/community.json"
+kind = "facts"
+gate = true                          # a CVE its data knows may be looked up
+
+[[source]]
+name = "alpine-3.23-main"
+address = "https://secdb.alpinelinux.org/v3.23/main.json"
+kind = "facts"
+gate = true                          # a CVE its data knows may be looked up
+
+[[source]]
+name = "alpine-3.23-community"
+address = "https://secdb.alpinelinux.org/v3.23/community.json"
+kind = "facts"
+gate = true                          # a CVE its data knows may be looked up
+
+[[source]]
+name = "alpine-3.22-main"
+address = "https://secdb.alpinelinux.org/v3.22/main.json"
+kind = "facts"
+gate = true                          # a CVE its data knows may be looked up
+
+[[source]]
+name = "alpine-3.22-community"
+address = "https://secdb.alpinelinux.org/v3.22/community.json"
+kind = "facts"
+gate = true                          # a CVE its data knows may be looked up
+
+# Facts of held CVEs from outside the distributions: kept for held CVEs only, no distribution rows made of them. Each
+# names its reader. FIRST's EPSS scores: one file a day, after 13:30 UTC. Its limit and terms: see
+# [host."epss.empiricalsecurity.com"] (FIRST's FAQ and data page, looked up 2026-12-03).
+[[source]]
+name = "epss"
+address = "https://epss.empiricalsecurity.com/epss_scores-current.csv.gz"
+kind = "facts"
+reader = "epss"                      # a gzip CSV: per held CVE its score and percentile, as written
+interval_seconds = 86400             # once a day: see the host's entry
+
+# The Nuclei templates' index: which held CVEs have a template, and its path. Looked up 2026-12-02 on the repository's
+# page: MIT licence, no limit found for raw.githubusercontent.com; about 2.4 MB a request, one request a day beside
+# the CVE list's 288.
+[[source]]
+name = "nuclei"
+address = "https://raw.githubusercontent.com/projectdiscovery/nuclei-templates/main/cves.json"
+kind = "facts"
+reader = "nuclei"                    # JSON Lines, a template a line: per held CVE the file_path of each of its templates
+interval_seconds = 86400
+
+# The distributions' signals and their per-CVE lookups.
+[[source]]
+name = "redhat"                      # names each changed CVE file, newest first (78,570 lines, 12-01); its date header gets a 304
+address = "https://security.access.redhat.com/data/csaf/v2/vex/changes.csv"
+kind = "change-list"
+interval_seconds = 600
+conditional = true
+lookup = "https://access.redhat.com/hydra/rest/securitydata/cve/{cve}.json"  # 10.5 KB, not the 699 KB VEX file
+lookup_reader = "redhat"
+lookup_again_seconds = 3600          # its API may lag its list: asked once more an hour later
+
+[[source]]
+name = "suse"                        # 3.8 MB, not compressed; strong ETag, 304 to either header; changes a few times
+                                     # a day
+address = "https://ftp.suse.com/pub/projects/security/csaf-vex/changes.csv"
+kind = "change-list"
+interval_seconds = 600
+conditional = true
+lookup = "https://ftp.suse.com/pub/projects/security/csaf-vex/{path}"  # the list's path: a file is not always in its CVE's year
+lookup_reader = "suse"
+
+[[source]]
+name = "ubuntu-files"                # Canonical's commits: its OSV/VEX data is rebuilt in batches, 5 to 23 hours apart; strong ETag
+address = "https://github.com/canonical/ubuntu-security-notices/commits/main.atom"
+kind = "signal"
+interval_seconds = 900
+conditional = true
+lookup = "https://raw.githubusercontent.com/canonical/ubuntu-security-notices/main/vex/cve/{year}/{cve}.json"  # fixed, affected, not affected per source package
+lookup_reader = "ubuntu-vex"
+lookup_once = "https://ubuntu.com/security/cves/{cve}.json"  # auxiliary, once a lookup: tells "will not fix"
+lookup_once_reader = "ubuntu-cve"
+
+[[source]]
+name = "ubuntu-notices"              # 13 KB as it travels, 20 notices (2 h 40 min on 12-01), no validator: each fix
+                                     # as it is published
+address = "https://ubuntu.com/security/notices.json?limit=20"
+kind = "notice-log"
+interval_seconds = 600
+
+# ---------------------------------------------------------------------------------------------------------------
+# Two more notice feeds. Each is one [host] entry and one [[source]] entry, and nothing else in the program names it.
+# -- kubernetes --
+[host."kubernetes.io"]              # no limit stated on the feed's own page; nothing in the Linux Foundation's terms
+                                    # of use forbids reading it. Looked up 2026-12-02
+gap_seconds = 60
+[[source]]
+name = "kubernetes"                 # 37 KB, 95 entries back to 2017; the CVE is the entry's title
+address = "https://kubernetes.io/docs/reference/issues-security/official-cve-feed/feed.xml"
+kind = "notice"
+interval_seconds = 900              # the feed itself lags "minutes to hours" behind an announcement
+# -- jenkins --
+[host."www.jenkins.io"]             # no limit and no terms stated on the two pages read; no terms page was found or
+                                    # read. Looked up 2026-12-02
+gap_seconds = 60
+[[source]]
+name = "jenkins"                    # 133 KB, 105 advisories back to 2020, about one a month; an entry names no CVE,
+                                    # only the plugins: the CVEs are on the advisory's page
+address = "https://www.jenkins.io/security/advisories/rss.xml"
+kind = "notice"
+interval_seconds = 600
+
+# ---------------------------------------------------------------------------------------------------------------
+# Written and off: seven vendors with no feed whose list page a reader of a list page reads by the entry alone: five a
+# table (`reader = "list"`), Mozilla's a list of links under a heading that is the day (`reader = "headings"`),
+# Atlassian's links under a year's heading with no day (`reader = "months"`). Zyxel's and Atlassian's lists give no
+# day published: each one's advisory states it on its own page, and its block names where. To switch one on, look up
+# its host's robots file and stated limit for a [host] entry, and set `vendor` from the vendor's own CVE records. The
+# interval is Apple's, not one measured for these hosts. An entry whose date is found nowhere is not taken: counted in
+# the log (no_date), and one alert at unreadable_alert_after answers in a row that hold one.
+# -- zoom --
+# [[source]]
+# name = "zoom"                       # its security bulletins are a table on a page (348 KB), 20 rows
+# address = "https://www.zoom.com/en/trust/security-bulletin/"
+# kind = "notice"
+# reader = "list"
+# columns = { title = 2, address = 1, day = 5 }  # ZSB (the link), Title, Severity, CVE, Date Published, Date Updated
+# interval_seconds = 3600
+# -- teamviewer --
+# [[source]]
+# name = "teamviewer"                 # a table on a page (2.5 MB of HTML, 24 KB as Markdown), 47 rows
+# address = "https://www.teamviewer.com/en/resources/trust-center/security-bulletins/"
+# kind = "notice"
+# reader = "list"
+# columns = { title = 4, address = 1, day = 2 }  # Bulletin ID (the link), Date Published, Assigned CVE, Title, CVSS,
+#                                     # Priority, Affected Products, Last Update
+# interval_seconds = 3600
+# -- dlink --
+# [[source]]
+# name = "dlink"                      # a table on a page (49 KB), its first 20 rows of 521; the other pages are asked
+#                                     # by a POST of the page's form, which is not built: only the first is read
+# address = "https://supportannouncement.us.dlink.com/"
+# kind = "notice"
+# reader = "list"
+# columns = { title = 1, address = 1, day = 3 }  # Title (the link, then its Publication ID and Related Product),
+#                                     # Resolved, Published ("2026-11-21 GMT")
+# interval_seconds = 3600
+# -- android --
+# [[source]]
+# name = "android"                    # its list of bulletins (.../bulletin only links to it): a table on a page (265
+#                                     # KB), 138 rows and a head with no rule line under it, passed over
+# address = "https://source.android.com/docs/security/bulletin/asb-overview"
+# kind = "notice"
+# reader = "list"
+# columns = { title = 1, address = 1, day = 3 }  # Bulletin (the link), Languages, Published date, Security patch level
+# interval_seconds = 3600
+# -- mozilla --
+# [[source]]
+# name = "mozilla"                    # its security advisories (401 KB, 229 KB as Markdown): the whole history, 1,641
+#                                     # advisories under 434 days back to 2005; the CVEs are on each advisory's page
+#                                     # (the list names one, in a title of 2010)
+# address = "https://www.mozilla.org/en-US/security/advisories/"
+# kind = "notice"
+# reader = "headings"                 # each link of a list is an entry, dated by the heading above it ("## November 24,
+#                                     # 2026"); the four items of its "Impact key" have no link and are passed over
+# interval_seconds = 3600
+# -- zyxel --
+# [[source]]
+# name = "zyxel"                      # its security advisories: a table on a page (127 KB, 5.6 KB as Markdown), ten
+#                                     # rows a page, the newest "Last Updated" first. Only the first page is read: its
+#                                     # "More" (?page=1) is a link under the table, not followed
+# address = "https://www.zyxel.com/global/en/support/security-advisories"
+# kind = "notice"
+# reader = "list"
+# columns = { title = 2, address = 2, day = 3 }  # CVE ID, Title (the link), Last Updated: the list gives no day
+#                                     # published. That day is on the advisory's own page, read where its host's entry
+#                                     # below names it. Until its page is read an advisory is dated at its Last Updated
+# interval_seconds = 3600
+# [host."www.zyxel.com"]              # an advisory's page states the day it was published in the first line of its
+#                                     # "Revision history": "2026-8-4: Initial release" (one advisory's page, 12-06; a
+#                                     # revised advisory's page was not seen). A page with no such line keeps its list's
+#                                     # day and is counted (page_undated).
+# page_published = '(\d{4}-\d{1,2}-\d{1,2}): Initial release'
+# -- atlassian --
+# [[source]]
+# name = "atlassian"                  # its advisories and monthly bulletins (1.8 MB, 18 KB as Markdown): 106 links
+#                                     # under a year's heading and a month's name, 2026 back to October 2017; no day
+#                                     # anywhere on the list (the advisories' pages are on confluence.atlassian.com)
+# address = "https://www.atlassian.com/trust/security/advisories"
+# kind = "notice"
+# reader = "months"                   # each link under a year's heading is an entry with no day (a month is no day);
+#                                     # a heading that is no year ends it. The month bounds its age: one whose month
+#                                     # ended more than keep_days ago is old (100 of the 106 on 12-02). Any other is
+#                                     # not taken until its own page has stated its day (the host's entry below):
+#                                     # the page is asked, and the entry is taken at a later read of the list, so an
+#                                     # advisory is on the Board up to one interval after its page came. A page that
+#                                     # had its answer and stated no day is asked again page_wait_seconds later,
+#                                     # not at every read of the list
+# interval_seconds = 3600
+# [host."confluence.atlassian.com"]   # every address form of the list lands here (five asked, 12-06). An advisory's
+#                                     # page states "Advisory Release Date" in a table's row ("Tue, Dec 01 2026 10:00
+#                                     # PST": a time with its zone, kept as stated; only pages of November and December
+#                                     # were seen); a monthly bulletin's has its day in its title ("Security Bulletin -
+#                                     # September 15 2026"). "Last modified on" at a page's foot is not it. A page
+#                                     # that states neither leaves its advisory untaken, counted (page_undated)
+# page_published = '(?s)(?:<title>Security Bulletin - |Advisory Release Date(?:\s|</?p>)*</td>\s*<td[^>]*>)(.*?)(?: \| |</title>|</td>)'
+
+# ---------------------------------------------------------------------------------------------------------------
+# Written and off: Proxmox publishes its advisories as posts of forum threads, one thread a product (five, as the
+# forum's node "Security Advisories" lists them on 12-06). A post is an entry (`reader = "posts"`): at its own
+# address, at the time the page's markup states for it, with its own words and the CVEs they name. A thread's newest
+# posts are on its last page, whose address moves as the thread grows: `<thread>/latest` lands there, and the read
+# goes on to the page before it, once (`paging = "before_last"`), so a read is 2 requests a thread (1 while a thread
+# has one page): at most 10 an hour to the forum for the five. More than a page of new posts (20) in one thread
+# between two reads would not all be read. The host's entry is part of the block: a post's own address answers its
+# thread's whole page, so no address of the forum is asked as a page (`own_pages = false`), no redirect from another
+# host is followed onto the forum, and the program does not start with a Source read as posts whose host does not say
+# so. What a Summary reads of a post is the post's own text, kept as the page of its address for as long as its
+# Incident stands. A read's two pages count their answers that cannot be read each in a row of its own (the second as
+# "proxmox-ve: page 1").
+# -- proxmox --
+# [[source]]
+# name = "proxmox-ve"                 # Proxmox VE: 113 posts on 6 pages
+# address = "https://forum.proxmox.com/threads/proxmox-virtual-environment-security-advisories.149331/latest"
+# kind = "notice"
+# reader = "posts"
+# paging = "before_last"
+# interval_seconds = 3600
+# [[source]]
+# name = "proxmox-backup-server"
+# address = "https://forum.proxmox.com/threads/proxmox-backup-server-security-advisories.149332/latest"
+# kind = "notice"
+# reader = "posts"
+# paging = "before_last"
+# interval_seconds = 3600
+# [[source]]
+# name = "proxmox-mail-gateway"
+# address = "https://forum.proxmox.com/threads/proxmox-mail-gateway-security-advisories.149333/latest"
+# kind = "notice"
+# reader = "posts"
+# paging = "before_last"
+# interval_seconds = 3600
+# [[source]]
+# name = "proxmox-offline-mirror"
+# address = "https://forum.proxmox.com/threads/proxmox-offline-mirror-security-advisories.149334/latest"
+# kind = "notice"
+# reader = "posts"
+# paging = "before_last"
+# interval_seconds = 3600
+# [[source]]
+# name = "proxmox-datacenter-manager"
+# address = "https://forum.proxmox.com/threads/proxmox-datacenter-manager-security-advisories.179160/latest"
+# kind = "notice"
+# reader = "posts"
+# paging = "before_last"
+# interval_seconds = 3600
+# [host."forum.proxmox.com"]          # every address of the forum answers a thread's page of many posts
+# own_pages = false
+
+# ---------------------------------------------------------------------------------------------------------------
+# Written and off: GitHub's reviewed advisories, a Source of facts. What the list says of every CVE it names (each
+# vulnerability's package, vulnerable range and first patched version; the advisory's GHSA id and its page) is kept as
+# a fact of the CVE, held or not, keep_days after the list last named it; nothing is started.
+# -- github-advisories --
+# [[source]]
+# name = "github-advisories"
+# address = "https://api.github.com/advisories?type=reviewed&sort=updated&direction=desc&per_page=100&updated={since_iso_whole}..{until_iso_whole}"
+# kind = "facts"
+# reader = "github-advisories"          # a JSON list of advisories, read whole: every CVE's, held or not
+# paging = "link_header"                # the `Link` header's next page, by a cursor (`after=`)
+# interval_seconds = 600
+# window_max_seconds = 86400            # after a stop: a day a window, one each interval
+# pages_per_read = 4                    # this Source's own; 100 advisories a page
+# bucket_requests = 60                  # "60 requests per hour" from one address without a token; 5,000 with one
+# bucket_window_seconds = 3600

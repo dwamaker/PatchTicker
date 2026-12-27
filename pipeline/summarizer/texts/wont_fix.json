@@ -1,0 +1,15 @@
+{
+ "mitigation": {
+  "ko": "이 문제는 앞으로도 고쳐지지 않습니다. 대처법도 없습니다.",
+  "en": "This will not be fixed. There is no workaround."
+ },
+ "easy": {
+  "ko": "이 문제는 앞으로도 고쳐지지 않아요. 대처법도 없어요.",
+  "en": "This will not be fixed. There is no workaround."
+ },
+ "opening": {
+  "ko": "이 문제는 앞으로도 고쳐지지 않습니다.",
+  "en": "This will not be fixed."
+ },
+ "reason": "In easy_action, never combine a \"will not be fixed\" fixed text with any other text"
+}

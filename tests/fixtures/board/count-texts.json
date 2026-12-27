@@ -1,0 +1,25 @@
+{
+  "//": "Every count function of the word tables, by file#table, with the parameters that are counts. tests/counts.test.mjs calls each in every language with 1728 there; a count is written with num (web/board.mjs). A table function with a count-named parameter (n, count, total, today, week, all, shown, rest) that is not listed here fails that test: add it here.",
+  "web/app.mjs#TEXT": {
+    "variants": ["n"], "olderDone": ["n"], "applyN": ["n"], "pinMore": ["n"], "pinShown": ["s", "n"], "found": ["n"],
+    "counts": ["today", "week"], "countAll": ["n"], "shownOf": ["shown", "all"], "tokensSet": ["n"], "sgCount": ["n"],
+    "resultCount": ["n"], "newAbove": ["n"], "newAdded": ["n"], "foldOpened": ["n"], "moreCves": ["n"], "restore": ["n"],
+    "showMore": ["n"], "moreDone": ["n", "rest"], "answer": ["n"], "cveLines": ["n"], "vendorFold": ["n"],
+    "wpFoldTitle": ["n"], "moreProducts": ["n"], "cveCount": ["n"], "moreLines": ["n"], "feedMore": ["n"],
+    "feedLeft": ["n"], "models": ["n"], "listCopyHead": ["n"], "olderSince": ["n"]
+  },
+  "web/board.mjs#WORDS": {
+    "fixesMore": ["n"], "fixesFold": ["n"], "productOthers": ["n"], "distroTable": ["n"], "mentionsMany": ["n"],
+    "tagsMore": ["n"], "tagsRest": ["n"],
+    "more": ["n"], "scores": ["n"], "source": ["n"], "scoresOf": ["total", "scored"], "fixedSome": ["n"],
+    "not_fixed": ["n"], "wont_fix": ["n"], "packagesCount": ["n"],
+    "fixesCount": ["n"], "officialMany": ["n"], "conditionsNote": ["total", "n"], "conditionsMore": ["n"], "cweCaption": ["types", "cves", "none"], "cweRest": ["n"],
+    "refsCount": ["n"], "bandsCaption": ["n"]
+  },
+  "edge/page.mjs#ROW": { "moreIds": ["n"], "cveCount": ["n"], "cveLinesHead": ["n"], "moreLines": ["n"] },
+  "edge/page.mjs#TEXT": { "moreCves": ["n"] },
+  "edge/product.mjs#TEXT": { "count": ["n"], "about": ["n"], "tally": ["n"], "moreCves": ["n"], "cves": ["n"] },
+  "edge/lists.mjs#TEXT": { "daysLede": ["d", "n"], "dayLede": ["n"], "dayAbout": ["n"], "productsLede": ["n"], "count": ["n"] },
+  "edge/home.mjs#WORDS": { "day": ["n"] },
+  "edge/feed.mjs#TEXT": { "cves": ["n"], "more": ["n"] }
+}

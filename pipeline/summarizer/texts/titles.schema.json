@@ -1,0 +1,40 @@
+{
+  "type": "object",
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "ko_title": {
+            "type": "string"
+          },
+          "en_title": {
+            "type": "string"
+          },
+          "ko_easy_title": {
+            "type": "string"
+          },
+          "en_easy_title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "ko_title",
+          "en_title",
+          "ko_easy_title",
+          "en_easy_title"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "additionalProperties": false
+}

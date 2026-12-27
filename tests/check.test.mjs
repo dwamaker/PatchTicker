@@ -1,9 +1,9 @@
-// GET /api/check (owner, 11-11): an agent's product names plus a fake R2 binding in, a JSON Response out.
+// GET /api/check: an agent's product names plus a fake R2 binding in, a JSON Response out.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { checkResponse } from '../edge/check.mjs';
-import { productKey } from '../web/board.mjs';
+import { productKey, useVendors } from '../web/board.mjs';
 
 const NOW = Date.parse('2026-11-11T12:00:00Z');
 const day = (n) => new Date(NOW - n * 86400000).toISOString().replace('.000', '');
@@ -27,13 +27,16 @@ const DOCS = {
   ...Object.fromEntries(Array.from({ length: 60 }, (_, k) => [`check/p/many-${k}.json`, { product: `Many ${k}`, id: `m:${k}`, incidents: [] }])),
 };
 
-const bucket = (docs = DOCS, reads = []) => ({ get: async (key) => { reads.push(key); return key in docs ? { text: async () => JSON.stringify(docs[key]) } : null; } });
+// The vendors.json the Publisher uploads at the bucket's root: the edge reads it before naming a Product.
+const VENDORS = { ibm: 'IBM', microsoft: 'Microsoft', sonicwall: 'SonicWall', google: 'Google', apache: 'Apache' };
+const bucket = (docs = DOCS, reads = []) => ({ get: async (key) => { reads.push(key); const all = { 'vendors.json': VENDORS, ...docs }; return key in all ? { text: async () => JSON.stringify(all[key]) } : null; } });
 const ask = (query, { docs, method = 'GET', reads, ai } = {}) =>
   checkResponse(bucket(docs, reads), new Request(`https://patchticker.com/api/check?${query}`, { method }), NOW, ai);
 const body = async (query, opts) => (await ask(query, opts)).json();
 
-test('names are normalized as the collector keys them: one shared fixture', () => {
+test('names are normalized as the Pipeline keys them: one shared fixture', () => {
   const kase = JSON.parse(readFileSync(new URL('./fixtures/board/product-key-case.json', import.meta.url), 'utf8'));
+  useVendors(VENDORS);
   for (const c of kase.cases) assert.equal(productKey(c.name), c.key, c.name);
 });
 
@@ -75,7 +78,7 @@ test('a name nothing matches is listed as unmatched, and an Object.prototype nam
   assert.deepEqual(out.products.map((p) => p.asked), ['nginx']);
 });
 
-// Owner, 11-11: a Korean name people type for a well-known product (web/board.mjs SEARCH_ALIASES) is asked as its English names.
+// A Korean name people type for a well-known product (web/board.mjs SEARCH_ALIASES) is asked as its English names.
 const ALIASED = { ...DOCS, 'check/index.json': { ...DOCS['check/index.json'], chrome: ['chrome'], 'pan-os': ['panos'] },
   'check/p/chrome.json': { product: 'Chrome', id: 'google:chrome', incidents: [inc('CVE-2026-7', 1)] },
   'check/p/panos.json': { product: 'PAN-OS', id: 'paloaltonetworks:pan-os', incidents: [] } };
@@ -126,7 +129,7 @@ test('400 with the limit for no names, an empty list, more than 30 names, or a b
   assert.equal((await ask(`products=${Array.from({ length: 30 }, (_, k) => `p${k}`).join(',')}`)).status, 200);
 });
 
-test('503 JSON while the collector has written no index, or when the store cannot be read', async () => {
+test('503 JSON while the Pipeline has written no index, or when the store cannot be read', async () => {
   const res = await ask('products=openssh', { docs: {} });
   assert.equal(res.status, 503);
   assert.match((await res.json()).error, /unavailable/);
@@ -152,8 +155,8 @@ test('JSON for any page or agent, cached five minutes; HEAD without the body; ot
   assert.equal(post.headers.get('allow'), 'GET, HEAD');
 });
 
-// Owner, 11-11: a name nothing matches is read by a Workers AI model as an official English name; only OUR index decides
-// a match, and the guesses are a separate `maybe` list, never mixed into `products`.
+// A name nothing matches is read by a Workers AI model as an official English name; only OUR index decides a match,
+// and the guesses are a separate `maybe` list, never mixed into `products`.
 const GUESSED = { ...DOCS, 'check/index.json': { ...DOCS['check/index.json'], jenkins: ['jenkins'] },
   'check/p/jenkins.json': { product: 'Jenkins', id: 'jenkins:jenkins', incidents: [inc('CVE-2026-8', 1)] } };
 // A fake Workers AI binding: reply(names) gives run's result; every call is recorded with the names it was sent.
@@ -238,7 +241,7 @@ test('a model that has not answered in 5 seconds is given up: the answer is as w
   assert.deepEqual(await pending, await body('products=jenkinz,nginx', { docs: GUESSED }));
 });
 
-// Owner, 11-11, an end-to-end run: the model read the product right with one trailing word too many ("Jellyfin Server").
+// The model read the product right with one trailing word too many ("Jellyfin Server").
 const SHORT_KEYS = { jellyfin: 'Jellyfin', outlook: 'Outlook', zoom: 'Zoom', android: 'Android', 'nginx plus r30': 'NGINX Plus R30' };
 const SHORTENED = { ...GUESSED, 'check/index.json': { ...GUESSED['check/index.json'], ...Object.fromEntries(Object.keys(SHORT_KEYS).map((k) => [k, [k]])) },
   ...Object.fromEntries(Object.entries(SHORT_KEYS).map(([k, product]) => [`check/p/${k}.json`, { product, id: `x:${k}`, incidents: [] }])),
@@ -262,8 +265,8 @@ test('no shortening for a one-word name, twice, to a broad match, or for a name 
   assert.deepEqual(out.maybe.map((m) => [m.asked, m.matched, m.broad]), [['plus', ['NGINX Plus R30'], true], ['ui', ['nginx ui'], undefined]]);
 });
 
-// Owner, 11-17: `detail`, the Incident's whole record, comes from the check document as written; a document from before
-// it has none, and the answer is the same otherwise (the collector and the site are deployed apart).
+// `detail`, the Incident's whole record, comes from the check document as written; a document from before it has
+// none, and the answer is the same otherwise (the Pipeline and the site are deployed apart).
 test('an Incident keeps its detail address from the check document, and one without it answers as before', async () => {
   const detail = 'https://data.patchticker.com/pages/CVE-2026-9.json';
   const docs = { ...DOCS, 'check/p/nginx.json': { ...DOCS['check/p/nginx.json'], incidents: [inc('CVE-2026-9', 1, { detail })] } };

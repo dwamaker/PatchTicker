@@ -1,0 +1,50 @@
+# The store's backup: Litestream's settings, read by the `backup` service of compose.yaml. Copy it into the data folder
+# beside settings.toml. A continuous copy to a private bucket, everything kept, a way back to a time within seven days.
+# The service ships off (a profile).
+#
+# How the copy works (Litestream 0.5.19): it reads every page the parts write to the store's write-ahead file; every
+# monitor-interval that finds a write puts what changed in a file, and every sync-interval the new files go to the copy,
+# each a file of its own (a folder copy: a file a second at 1s, whatever the sync-interval; in a bucket
+# each is presumably an upload, not tried). So a write reaches the copy up to a monitor-interval and a sync-interval
+# after it is made: about 20 s at 10 s each. The runs measured the first part only (a time restored from the last
+# minutes was held as of the look before it, 4.8 to 5.3 s earlier), not the sync's wait.
+# monitor-interval stays under 30 s: at 60 s Litestream gave up waiting for the store at its start and took no snapshot
+# in a 30-minute run. Every 30 s, 5 min and hour those files are merged into one each, and once a snapshot.interval the
+# whole store is copied. These run at the clock's marks, not from the service's start (seen at 10 s, 30 s, 1 min and 2
+# min; the 24h snapshot presumably at 00:00 UTC, not seen), and a start takes no snapshot when the copy has one. snapshot.retention is how long the snapshots and the merged files are kept, in hours (not days). A
+# time older than the oldest snapshot kept cannot be gone back to (a run with minutes for days: "no matching backup
+# files available"), and a snapshot missed (the service stopped, failing or slow at its mark) leaves two up to 48h
+# apart. So 216h, seven days and two snapshot.intervals, reaches every time of the last seven days even then, and keeps
+# copies up to nine days old (216h itself was not run). A time is gone back to with
+#   litestream restore -config /data/litestream.yml -timestamp <time, UTC> -o <a new file> /data/fetcher.sqlite
+snapshot:
+  interval: 24h
+  retention: 216h
+
+dbs:
+  - path: /data/fetcher.sqlite
+    monitor-interval: 10s
+    # The folder: a copy in the data folder itself (the same disk as the store, so no copy
+    # off the host). Litestream 0.5 takes one replica a store: the folder's block is taken out when a
+    # bucket is switched on.
+    # A bucket: a private R2 bucket. To switch it on: take out the folder's block, take the comment marks off the bucket's, the same in compose.yaml (there it makes
+    # backup.env required: a missing file stops `up`), and write in backup.env the bucket's S3 address
+    # (https://<account id>.r2.cloudflarestorage.com), its name and a key that may write only to it:
+    # FETCHER_BACKUP_ENDPOINT, FETCHER_BACKUP_BUCKET, FETCHER_BACKUP_ACCESS_KEY_ID, FETCHER_BACKUP_SECRET_ACCESS_KEY.
+    # Litestream fills each ${...} from the environment.
+    # -- the folder --
+    replica:
+      type: file
+      path: /data/backup
+      sync-interval: 10s
+    # -- the owner's bucket --
+    # replica:
+    #   type: s3
+    #   endpoint: ${FETCHER_BACKUP_ENDPOINT}
+    #   bucket: ${FETCHER_BACKUP_BUCKET}
+    #   path: fetcher.sqlite
+    #   region: auto
+    #   access-key-id: ${FETCHER_BACKUP_ACCESS_KEY_ID}
+    #   secret-access-key: ${FETCHER_BACKUP_SECRET_ACCESS_KEY}
+    #   sync-interval: 10s
+    # -- end --

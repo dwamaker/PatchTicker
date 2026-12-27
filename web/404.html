@@ -6,10 +6,13 @@
   <title>페이지를 찾을 수 없습니다 · Patch Ticker</title>
   <meta name="robots" content="noindex">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)">
+  <script>try{const t=localStorage.getItem("vr-theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;for(const m of document.querySelectorAll("meta[name=theme-color]"))m.content=t==="dark"?"#121417":"#f4f5f7"}const s=Number(localStorage.getItem("vr-text-pct"));if([87.5,112.5,125,150].includes(s))document.documentElement.style.setProperty("--ts",s/100)}catch{}</script>
   <link rel="stylesheet" href="/board.css">
   <style>
-    /* The Board's web/board.css is the stylesheet (owner, 11-27: one source); here only what it has no part for, as the
-       Incident pages' own rules (edge/page.mjs CSS): the header, the note (Astryx EmptyState) and its way on */
+    /* The Board's web/board.css is the stylesheet; here only what it has no part for, as the Incident pages' own
+       rules (edge/page.mjs CSS): the header, the note (Astryx EmptyState) and its way on */
     .page .wrap { max-width: 52rem; }
     .page .top .wrap { display: flex; align-items: center; min-height: 4rem; }
     .home { display: inline-flex; align-items: center; gap: 0.625rem; min-height: var(--tap); color: var(--ink); font: 700 calc(1.25rem * var(--ts))/1 var(--sans); letter-spacing: -0.02em; text-decoration: none; }
@@ -20,13 +23,12 @@
     .page .gone h1 { display: block; margin: 0; font: 700 calc(1.25rem * var(--ts))/1.3 var(--sans); letter-spacing: -0.02em; white-space: normal; }
     .gone p { margin: 0; max-width: 30rem; color: var(--ink-2); }
     .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 0.25rem; }
-    .links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border: 1px solid var(--edge); border-radius: 8px; color: var(--ink); font-size: 0.875rem; font-weight: 500; text-decoration: none; }
-    @media (hover: hover) { .links a:hover { background: var(--panel-2); } }
   </style>
 </head>
 <body class="page">
-  <header class="top"><div class="wrap"><a class="home" href="/"><svg viewBox="0 0 64 56" aria-hidden="true"><path fill-rule="evenodd" d="M17 0H44A20 20 0 0 1 44 40H34V56H17V26.5H0V13.5H17ZM53.5 20A9.5 9.5 0 1 0 34.5 20A9.5 9.5 0 1 0 53.5 20Z"/></svg><span>Patch Ticker</span></a></div></header>
-  <main class="wrap">
+  <a class="skip" href="#content">본문으로 건너뛰기 · Skip to the content</a>
+  <header class="top"><div class="wrap"><a class="home" href="/"><svg viewBox="102 121 307 269" aria-hidden="true"><defs><linearGradient id="pt-logo-404" x1="102" y1="390" x2="409" y2="121" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#1350B2"/><stop offset="45%" stop-color="#147BE5"/><stop offset="75%" stop-color="#00D2FF"/><stop offset="92%" stop-color="#5AA9FF"/><stop offset="100%" stop-color="#00D4FF"/></linearGradient></defs><path d="M 112 186 L 162 186 Q 172 186 177.6 194.3 L 259.4 315.7 Q 265 324 265 334 L 265 380 Q 265 390 255 390 L 194 390 Q 184 390 184 380 L 184 261 Q 184 249 172 249 L 112 249 Q 102 249 102 239 L 102 196 Q 102 186 112 186 Z" fill="url(#pt-logo-404)"/><path fill-rule="evenodd" d="M 194 121 L 313 121 A 96 96 0 0 1 313 313 L 288 313 Q 278 313 272.4 304.7 L 189.6 181.3 Q 184 173 184 163 L 184 131 Q 184 121 194 121 Z M 313 171 A 46 46 0 1 0 313 263 A 46 46 0 1 0 313 171 Z" fill="url(#pt-logo-404)"/></svg><span translate="no">Patch Ticker</span></a></div></header>
+  <main class="wrap" id="content" tabindex="-1">
     <div class="gone"><svg class="gone-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2.75h8l4.25 4.25V21.25H6Z M13.75 2.75V7.25h4.5M9.5 12.5l5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>
     <h1>페이지를 찾을 수 없습니다</h1>
     <p>주소가 바뀌었거나 없는 페이지입니다. 사건 페이지는 처음 확인한 날부터 90일 동안 있습니다.</p>

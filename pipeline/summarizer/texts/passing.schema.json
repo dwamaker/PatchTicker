@@ -1,0 +1,16 @@
+{
+  "type": "object",
+  "properties": {
+    "answer": {
+      "type": "string",
+      "enum": [
+        "about",
+        "passing"
+      ]
+    }
+  },
+  "required": [
+    "answer"
+  ],
+  "additionalProperties": false
+}

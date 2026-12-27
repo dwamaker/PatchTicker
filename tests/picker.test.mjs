@@ -1,9 +1,8 @@
-// The one search bar's Product suggestions (owner, 11-19, after Astryx PowerSearch / Tokenizer): pickerEntries and
-// rankEntries in web/board.mjs.
+// The one search bar's Product suggestions: pickerEntries and rankEntries in web/board.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { familyName, pickerEntries, productKey, rankEntries } from '../web/board.mjs';
+import { familyName, pickerEntries, productKey, rankEntries, STARTER_PACKS, starterPacks } from '../web/board.mjs';
 
 const named = (list) => list.map((p) => ({ id: p.id, name: p.en }));
 const fixture = named(JSON.parse(readFileSync(new URL('./fixtures/board/picker-case.json', import.meta.url))).products);
@@ -55,6 +54,11 @@ test('counts add up per entry and order equal ranks', () => {
   assert.deepEqual(rankEntries(entries, '.net').slice(0, 2).map((e) => e.name), ['.NET 9.0', '.NET 10.0']);
 });
 
+// Was asserted on the live week's products.json (the real-list test below), which fails over any folder without .NET 10.0.
+test('a search for one platform-tailed version suggests its one joined entry', () => {
+  assert.deepEqual(rankEntries(pickerEntries(fixture), '.net 10').map((e) => e.name), ['.NET 10.0']);
+});
+
 test('ranked suggestions: whole name, then start, then a word inside, at most ten', () => {
   const entries = [{ name: 'OpenSSH', n: 0 }, { name: 'OpenSSH Server Toolkit', n: 0 }, { name: 'Portable OpenSSH', n: 4 }, { name: 'libssh', n: 9 }]
     .map((e, k) => ({ ...e, key: String(k), ids: [String(k)] }));
@@ -70,6 +74,50 @@ test('a Korean name the search knows suggests the English Product', () => {
   assert.equal(rankEntries(entries, '크롬')[0]?.name, 'Google Chrome');
 });
 
+// Starter packs: sets of Products by role, offered in the empty picker.
+test('a starter pack picks whole entries, drops ids the picker lacks, and is left out when nothing is left', () => {
+  const entries = pickerEntries(fixture);
+  const entryOf = new Map(entries.flatMap((e) => e.ids.map((id) => [id, e])));
+  const packs = starterPacks(entryOf, [
+    { key: 'a', ids: ['microsoft:.net_10.0_installed_on_linux', 'adobe:photoshop', 'name:photoshop', 'nobody:nothing'] },
+    { key: 'b', ids: ['nobody:nothing'] },
+  ]);
+  assert.deepEqual(packs.map((p) => p.key), ['a']);
+  assert.deepEqual(packs[0].entries.map((e) => e.name), ['.NET 10.0', 'Adobe Photoshop']); // one entry named twice: once
+  assert.deepEqual(packs[0].ids.sort(), ['adobe:adobe_photoshop', 'adobe:photoshop', 'microsoft:.net_10.0_installed_on_linux',
+    'microsoft:.net_10.0_installed_on_mac_os', 'microsoft:.net_10.0_installed_on_windows', 'name:photoshop']);
+  assert.deepEqual(starterPacks(new Map(), [{ key: 'a', ids: ['adobe:photoshop'] }]), []); // before products.json: none
+});
+// The six sets became single-word tags under the bar, each with its own Product ids.
+test('the role tags are ten to fourteen, each id under one tag only, and name no operating system (the OS chips are the panel\'s)', () => {
+  assert.ok(STARTER_PACKS.length >= 10 && STARTER_PACKS.length <= 14, String(STARTER_PACKS.length));
+  for (const { key, ids } of STARTER_PACKS) assert.deepEqual(ids.filter((id) => id.startsWith('os:')), [], key);
+  const all = STARTER_PACKS.flatMap((p) => p.ids);
+  assert.equal(new Set(all).size, all.length);
+});
+const appText = readFileSync(new URL('../web/app.mjs', import.meta.url), 'utf8');
+const indexHtml = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+test('every role tag has its name in Korean, English and Japanese, and the row a label a screen reader hears', () => {
+  const blocks = [...appText.matchAll(/roleTags: \{([^}]*)\}/g)].map((m) => [...m[1].matchAll(/(\w+): '[^']+'/g)].map((k) => k[1]));
+  assert.equal(blocks.length, 3);
+  for (const keys of blocks) assert.deepEqual(keys, STARTER_PACKS.map((p) => p.key));
+  assert.equal([...appText.matchAll(/roleTagsLabel: '[^']+'/g)].length, 3);
+});
+// The row is the bar's sibling, in the page's flow, with no menu surface
+test('the tags are a labelled row of buttons right under the search bar, no menu, and the suggestions draw no sets', () => {
+  const row = indexHtml.match(/<div class="field sbar" id="bar">[\s\S]*?<div class="search-tools">/)[0];
+  assert.match(row, /<div id="suggest" class="menu suggest" role="listbox" data-t-aria="products" hidden><\/div><\/div><div id="role-tags" class="role-tags" role="toolbar" data-t-aria="roleTagsLabel" hidden><div class="role-tags-in"><\/div><\/div><div class="search-tools">/);
+  assert.doesNotMatch(appText, /packHead|packOf|e\.pack\b/);
+});
+// the table checked on the real Product list: every tag offered
+const realList = new URL('../web/data/board/products.json', import.meta.url);
+test('every role tag is offered over the real Product list', { skip: !existsSync(realList) }, () => {
+  const entries = pickerEntries(named(JSON.parse(readFileSync(realList)).products));
+  const entryOf = new Map(entries.flatMap((e) => e.ids.map((id) => [id, e])));
+  assert.deepEqual(starterPacks(entryOf).map((p) => p.key), STARTER_PACKS.map((p) => p.key));
+  for (const { key, ids } of STARTER_PACKS) assert.deepEqual(ids.filter((id) => !entryOf.has(id)), [], key);
+});
+
 // The real list (git-ignored web/data, present where the preview runs): no suggestion keeps a platform tail.
 const real = new URL('../web/data/board/products.json', import.meta.url);
 test('the real Product list has no "installed on" suggestion and fewer entries than ids', { skip: !existsSync(real) }, () => {
@@ -77,11 +125,10 @@ test('the real Product list has no "installed on" suggestion and fewer entries t
   const entries = pickerEntries(products);
   assert.deepEqual(entries.filter((e) => / installed on /i.test(e.name)).map((e) => e.name), []);
   assert.ok(entries.length < products.length);
-  assert.deepEqual(rankEntries(entries, '.net 10').map((e) => e.name), ['.NET 10.0']);
 });
 
-// pickerEntries looks a named Product's family up in a Map (audit 11-19: the scan over every group key made the first row
-// open 2x slower than live). The scan it replaced, kept here as the reference: both must give the same entries.
+// pickerEntries looks a named Product's family up in a Map. The scan it replaced, kept here as the reference: both
+// must give the same entries.
 function scanEntries(products, counts = {}) {
   const own = (name) => productKey(name.replace(/\bversion\s+(?=\d)/giu, ''));
   const groups = new Map();

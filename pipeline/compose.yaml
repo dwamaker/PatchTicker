@@ -1,0 +1,158 @@
+# The Fetcher, the Processor, the Summarizer and the Publisher, each a service of its own, on one data folder and one image.
+#   FETCHER_DATA=/path/to/data docker compose -f pipeline/compose.yaml up -d --build
+#   docker compose -f pipeline/compose.yaml build fetcher                    the Summarizer alone: the image first (it is
+#   FETCHER_DATA=/path/to/data docker compose -f pipeline/compose.yaml up -d --no-deps summarizer    the Fetcher's build)
+# The data folder holds settings.toml (copy pipeline/settings.toml and write the contact) with story_words.txt and
+# unreadable_hosts.txt, news_hosts.txt, well_known.json, libraries.json, vendors.json, cnas.json and distributions.json beside it (copy them from pipeline/), the store and the log; it must be
+# writable by the image's user: chown 65534 it once. Keys and the alert address go in an optional file fetcher.env beside this one (FETCHER_NVD_API_KEY,
+# FETCHER_GITHUB_TOKEN, FETCHER_DISCORD_WEBHOOK, the Summarizer's FETCHER_ANTHROPIC_API_KEY, and the Publisher's FETCHER_R2_ENDPOINT,
+# FETCHER_R2_ACCESS_KEY_ID, FETCHER_R2_SECRET_ACCESS_KEY, FETCHER_R2_BUCKET and FETCHER_INDEXNOW_KEY), never in settings; all four
+# alert to the one address. The backup's settings are litestream.yml (copy it from pipeline/ too); its bucket's address,
+# name and key go in a file of its own, backup.env beside this one, and nowhere else:
+# FETCHER_BACKUP_ENDPOINT, FETCHER_BACKUP_BUCKET, FETCHER_BACKUP_ACCESS_KEY_ID and FETCHER_BACKUP_SECRET_ACCESS_KEY.
+#   docker compose -f pipeline/compose.yaml logs -f fetcher      what a program prints, and a crash's last words
+#   tail -f $FETCHER_DATA/log/$(date -u +%F).log                 the Fetcher's log: every request, note, alert, event
+#   tail -f $FETCHER_DATA/log/processor/$(date -u +%F).log       the Processor's: a line for each answer it worked
+#   tail -f $FETCHER_DATA/log/summarizer/$(date -u +%F).log      the Summarizer's: a line for each request to the model
+#                                                                (its tokens), stored Summary or title, named page, look
+#   tail -f $FETCHER_DATA/log/publisher/$(date -u +%F).log       the Publisher's: a line for each pass that wrote,
+#                                                                with the pass's seconds
+# The Processor deletes from the store the answers it has worked and no longer needs: start it on a data folder whose
+# answers are not wanted for anything else.
+name: patchticker-fetcher
+services:
+  fetcher:
+    build:
+      context: ..
+      dockerfile: pipeline/Dockerfile
+    image: patchticker-fetcher
+    env_file:
+      - path: fetcher.env
+        required: false
+    volumes:
+      - ${FETCHER_DATA:-./data}:/data
+    restart: unless-stopped
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
+
+  # Works every stored answer into Incidents, says it is alive, and keeps the store small. It makes no request but
+  # an alert's.
+  processor:
+    image: patchticker-fetcher
+    command: ["python", "-m", "pipeline.processor", "/data/settings.toml"]
+    env_file:
+      - path: fetcher.env
+        required: false
+    volumes:
+      - ${FETCHER_DATA:-./data}:/data
+    restart: unless-stopped
+    stop_grace_period: 30s
+    depends_on:
+      - fetcher
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Summarizes the Processor's Incidents with the model: the only part that asks the platform, and every
+  # request is paid. Its key FETCHER_ANTHROPIC_API_KEY comes from fetcher.env; with none it says so in its log and
+  # summarizes nothing. A stop or a restart loses no stored Summary; a request in flight is asked again.
+  summarizer:
+    image: patchticker-fetcher
+    command: ["python", "-m", "pipeline.summarizer", "/data/settings.toml"]
+    env_file:
+      - path: fetcher.env
+        required: false
+    volumes:
+      - ${FETCHER_DATA:-./data}:/data
+    restart: unless-stopped
+    stop_grace_period: 30s
+    depends_on:
+      - processor
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Writes the Summarizer's documents to the site's bucket, while `bucket = true` in the settings (its keys in
+  # fetcher.env); off, the default, it says so in its log and writes nothing.
+  publisher:
+    image: patchticker-fetcher
+    command: ["python", "-m", "pipeline.publisher", "/data/settings.toml"]
+    env_file:
+      - path: fetcher.env
+        required: false
+    volumes:
+      - ${FETCHER_DATA:-./data}:/data
+    restart: unless-stopped
+    stop_grace_period: 30s
+    depends_on:
+      - summarizer
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # The second Fetcher, for past days. Off: no `up` starts it (nobody names its profile), and it asks nothing while
+  # past_from in the settings names no day. To use it: write the day in past_from, then
+  #   FETCHER_DATA=/path/to/data docker compose -f pipeline/compose.yaml --profile past up -d past
+  # It asks the Sources that are asked for a time span (NVD, the stories, the repositories) for that day, then for
+  # the day before, out of the same budget per host as the Fetcher, and ends by itself keep_days back: it is not
+  # started again then, only after a crash. Its log: $FETCHER_DATA/log/past/.
+  past:
+    image: patchticker-fetcher
+    command: ["python", "-m", "pipeline.past", "/data/settings.toml"]
+    profiles: ["past"]
+    env_file:
+      - path: fetcher.env
+        required: false
+    volumes:
+      - ${FETCHER_DATA:-./data}:/data
+    restart: on-failure
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # The store's backup: Litestream copies the store as the parts write it and keeps its copies
+  # nine days, by litestream.yml in the data folder (a time is gone back to only from the oldest snapshot kept, and a
+  # snapshot missed leaves two up to two days apart: nine days kept reach every time of the last seven). Off: no `up`
+  # starts it (nobody names its profile). To switch it on:
+  #   FETCHER_DATA=/path/to/data docker compose -f pipeline/compose.yaml --profile backup up -d backup
+  # The tool's own image at one version, pinned by its digest. It runs as the
+  # parts' user, so that a file it makes beside the store (its own folder, the write-ahead file) they can still write.
+  # Its env file is its own: the parts' keys (fetcher.env) never reach the outside tool. With a bucket the
+  # marked blocks are switched as litestream.yml says: backup.env is then required, so that a missing file stops
+  # `up` instead of giving the bucket empty values.
+  # Going back to a time: litestream.yml.
+  backup:
+    image: litestream/litestream:0.5.19@sha256:d079dc4d93507f3ac8c7b6a34ede85433056002eacc463f401dc5624e7fff25c
+    command: ["replicate", "-config", "/data/litestream.yml"]
+    profiles: ["backup"]
+    user: "65534:65534"
+    env_file:
+      # -- the folder --
+      - path: backup.env
+        required: false
+      # -- the owner's bucket --
+      # - path: backup.env
+      #   required: true
+      # -- end --
+    volumes:
+      - ${FETCHER_DATA:-./data}:/data
+    restart: unless-stopped
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

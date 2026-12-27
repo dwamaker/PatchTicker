@@ -1,5 +1,5 @@
-// The list pages (owner, 11-27): /d/, /d/<day> and /p/ in Korean and English, /ja/ with /en/ as its canonical, from the
-// collector's lists/index.json and lists/d/<day>.json (collector/cycle.py write_lists).
+// The list pages: /d/, /d/<day> and /p/ in Korean and English, /ja/ with /en/ as its canonical, from the Pipeline's
+// lists/index.json and lists/d/<day>.json.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { homeLinks } from '../edge/home.mjs';
@@ -36,7 +36,7 @@ test('a day page lists the pages first seen that day, newest first, by first see
   assert.deepEqual(titles, [['/i/CVE-2026-120001', '취약점 120001'], ['/i/CVE-2026-120010', '취약점 120010']]);
   assert.match(html, /<time datetime="2026-11-26T02:00:00.000Z">2026-11-26 11:00 KST<\/time>/); // first seen, not published
   assert.doesNotMatch(html, /2026-11-20T00:00:00/);
-  assert.match(html, /고친 버전 9\.9p2 · CVE-2026-120001, CVE-2026-120002, CVE-2026-120003, CVE-2026-120004, CVE-2026-120005 외 2건/);
+  assert.match(html, /고친 버전 <span translate="no">9\.9p2<\/span> · <span translate="no">CVE-2026-120001, CVE-2026-120002, CVE-2026-120003, CVE-2026-120004, CVE-2026-120005<\/span> 외 2건/);
   assert.match(html, /<a href="\/d\/2026-11-25" rel="prev">이전 날짜<\/a><a href="\/d\/2026-11-27" rel="next">다음 날짜<\/a><a href="\/d\/">모든 날짜<\/a><a href="\/p\/">제품별 사건<\/a>/);
   const en = await (await dayResponse(bucket(DOCS), 'en', '2026-11-26')).text();
   assert.match(en, /<link rel="canonical" href="https:\/\/patchticker.com\/en\/d\/2026-11-26">/);
@@ -59,15 +59,16 @@ test('a /ja/ list page names its /en/ twin canonical and still answers', async (
     const html = await res.text();
     assert.match(html, /<html lang="ja">/);
     assert.match(html, /<link rel="canonical" href="https:\/\/patchticker.com\/en\/(d\/(2026-11-26)?|p\/)">/);
-    assert.match(html, /<meta property="og:url" content="https:\/\/patchticker.com\/en\/(d\/(2026-11-26)?|p\/)">/); // as the Incident pages (Gemini, 11-27)
+    assert.match(html, /<meta property="og:url" content="https:\/\/patchticker.com\/en\/(d\/(2026-11-26)?|p\/)">/); // as the Incident pages
   }
 });
 
+// The whole row is the link, the count inside it after a space
 test('the day index lists every day the index names, newest first, with its count', async () => {
   const res = await daysResponse(bucket({ 'lists/index.json': { ...INDEX, days: { ...INDEX.days, '../x': 3, '2026-11-24': 0, '2026-11-23': 'many' } } }), 'ko');
   assert.equal(res.status, 200);
   const html = await res.text();
-  const days = [...html.matchAll(/<li><a href="([^"]+)">([^<]+)<\/a><span class="n">([^<]+)<\/span><\/li>/g)].map((m) => [m[1], m[3]]);
+  const days = [...html.matchAll(/<li><a href="([^"]+)"><span>([^<]+)<\/span> <span class="n">([^<]+)<\/span><\/a><\/li>/g)].map((m) => [m[1], m[3]]);
   assert.deepEqual(days, [['/d/2026-11-27', '4건'], ['/d/2026-11-26', '2건'], ['/d/2026-11-25', '1건']]);
   assert.match(html, /보안 사건 7건을 3일로/);
   assert.match(html, /<link rel="canonical" href="https:\/\/patchticker.com\/d\/">/);
@@ -77,7 +78,7 @@ test('the day index lists every day the index names, newest first, with its coun
 test('the product list links each product page under its escaped name with its count, and nothing else', async () => {
   const docs = { 'lists/index.json': { ...INDEX, products: [...INDEX.products, { slug: '../../x', name: 'Evil', count: 9 }, { slug: 'abcdef0123456789', name: '', count: 3 }] } };
   const html = await (await productsResponse(bucket(docs), 'en')).text();
-  const rows = [...html.matchAll(/<li><a href="([^"]+)">([^<]+)<\/a><span class="n">([^<]+)<\/span><\/li>/g)].map((m) => m.slice(1));
+  const rows = [...html.matchAll(/<li><a href="([^"]+)"><span>([^<]+)<\/span> <span class="n">([^<]+)<\/span><\/a><\/li>/g)].map((m) => m.slice(1));
   assert.deepEqual(rows, [['/en/p/3e96ab9cc2cec1ca', 'OpenSSH', '3'], ['/en/p/5f8ec13e9d783f8a', 'Windows &lt;그림판&gt;', '12']]);
   assert.match(html, /<h1>Security Incidents by product<\/h1>/);
   assert.match(html, /2 products with 3 or more/);

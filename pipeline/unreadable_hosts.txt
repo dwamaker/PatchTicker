@@ -1,0 +1,23 @@
+# The hosts whose pages the Summarizer never names: a scan of
+# 2026-11-21 never got text from them. Kept by hand; read when the Summarizer starts. A host a line, any case; its subdomains count too. A
+# line that starts with # is a note. A page on one of them keeps its place in a Summary's pick and has no text.
+#
+# Blocked for good: a bot wall by policy, a paywall or a login (VulDB: a Cloudflare challenge to every non-browser
+# client).
+vuldb.com
+medium.com
+nytimes.com
+wsj.com
+reuters.com
+ft.com
+reddit.com
+drive.google.com
+# Drawn by script: the HTML holds no text.
+my.f5.com
+support.hpe.com
+me.n-able.com
+hub.ivanti.com
+support.blackberry.com
+supportportal.thalesgroup.com
+support.citrix.com
+code.videolan.org

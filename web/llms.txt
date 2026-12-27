@@ -19,7 +19,7 @@ Send a User-Agent that names your client, like `my-agent/1.0`. Cloudflare's brow
 - A name nothing matches may be read by a language model (Cloudflare Workers AI) as a product's official English name, at most 10 names per request. When that name is in our list, the answer gains `maybe` after `unmatched`: entries like a product's, with `read_as` (the English names tried) instead of `alias`, and the name leaves `unmatched`.
 - `maybe` is a model's guess, never mixed into `products`: check `matched` before relying on it. It is absent when the model finds nothing, fails or is slow.
 - `days`: Incidents first seen in the last 1 to 90 days (default 30). `min`: the lowest risk level to include (default `notice`, everything).
-- Each Incident: `id`, `url` (its page, or its row on the board), `first_seen`, `published`, `level` (`highest`, `high` or `notice`), `exploited`, `cvss`, `cve_count` and the first 5 `cves`, `fixed` (the fixed version, or ""), `title_en`, `title_ko`, and `detail` (below) once it has a Summary. Within one product: exploited first, then by level, then newest.
+- Each Incident: `id`, `url` (its page, or its row on the board), `first_seen`, `published` (with `published_day`, like "2026-11-24", when the source gave a day and no time: `published` is then that day's midnight UTC, an order only, not a time to show), `level` (`highest`, `high` or `notice`), `exploited`, `cvss`, `cve_count` and the first 5 `cves`, `fixed` (the fixed version, or ""), `title_en`, `title_ko`, and `detail` (below) once it has a Summary. Within one product: exploited first, then by level, then newest.
 - `id` is the Incident's own key, not its gravest CVE: a CVE ID, a Hacker News item address, or the address of the source that first reported it. For a group (`cve_count` above 1) it is the CVE or address the Incident was first filed under, which may not be in `cves` at all. `cves` is in Lead order: an exploited CVE first, else the highest-scored, else the first to arrive; `cves[0]` is the Lead CVE the title is written around. `cvss` is the highest score among all the CVEs.
 - Ask at most once every 10 minutes (the data changes no faster; answers are cached for 5 minutes). More than 30 names, or a bad `days` or `min`, answers 400 with the reason.
 - Product names are sent in the URL. Nothing about a request is logged or stored by the site.
@@ -40,7 +40,7 @@ Example (values illustrative, trimmed): `https://patchticker.com/api/check?produ
 
 ## One Incident whole
 
-`detail` is the address of the Incident's whole record as JSON, the same one its page is drawn from: every CVE in `cves`, and for each its one-line text (`cve_texts`), its score (`cve_scores`, in a group) and its record links (`cve_links`); `summary` with `ko` and `en` (title, summary, conditions, mitigation), the fixed versions and the products; `mentions`, every source link by kind (advisory, write-up, CVE record, discussion); `cvss`, `kev`, `published`, `first_seen`. A record is tens of kilobytes even for a group of twenty CVEs. It exists for an Incident with a Summary first seen in the last 90 days; the record and page of an Incident the sitemaps list stay a year, no longer updated after the 90 days.
+`detail` is the address of the Incident's whole record as JSON, the same one its page is drawn from: every CVE in `cves`, and for each its one-line text (`cve_texts`), its score (`cve_scores`, in a group) and its record links (`cve_links`); `summary` with `ko` and `en` (title, summary, conditions, mitigation), the fixed versions and the products; `mentions`, every source link by kind (advisory, write-up, CVE record, discussion); `cvss`, `kev`, `published` (and `published_day` for a day with no time, as in `/api/check`), `first_seen`. A record is tens of kilobytes even for a group of twenty CVEs. It exists for an Incident with a Summary first seen in the last 90 days; the record and page of an Incident the sitemaps list stay a year, no longer updated after the 90 days.
 
 An Incident's page is `https://patchticker.com/i/<CVE ID>` (`/en/i/` in English). For a CVE that is part of another Incident, that address answers 301 to the Incident's page while that page exists, so a CVE ID is enough to build the address of any Incident with a Summary.
 
@@ -50,6 +50,7 @@ An Incident's page is `https://patchticker.com/i/<CVE ID>` (`/en/i/` in English)
 - [Whole Board, Korean](https://patchticker.com/feed/all.xml), [whole Board, English](https://patchticker.com/en/feed/all.xml) and [whole Board, Japanese](https://patchticker.com/ja/feed/all.xml): every new Incident on the board, notice level included, the newest 600 (63 to 560 a day were published in November, so about a day or more). Light items: title, level, fixed version, CVE count, and the products and level as `<category>`; no Summary text. An Incident without a page yet links its row on the board under its first title. An Incident in both this feed and the one above has the same `<guid>`.
 - For some products only: add `?products=<names>` to either of the first two feeds, with `days` and `min` as in `/api/check` and matched the same way (no model). Each item gives the level, the fixed version and the CVE count, and links the Incident page (or its row on the board when it has none). Bad input answers 400 as the API does.
 - A page per product: each Incident page links its products' pages, which list that product's Incidents of the last 90 days and its feed.
+- Dates: an item has `<pubDate>`; when its source gave a day and no time, it has no `<pubDate>` and the day in `<dc:date>` (Dublin Core, declared on `<rss>`), so no feed states a time no source stated.
 
 ## Data
 
@@ -65,7 +66,7 @@ Public JSON, refreshed every 10 minutes. Please fetch each file at most once eve
 
 - [Site](https://patchticker.com/): the board itself (filters and search run in the browser)
 - [API catalog](https://patchticker.com/.well-known/api-catalog): `/api/check` and this file as its documentation, as an RFC 9727 linkset
-- [Source code](https://github.com/dwamaker/PatchTicker): how the collector and the page work
+- [Source code](https://github.com/dwamaker/PatchTicker): how the Pipeline and the page work
 - [Report a mistake](https://github.com/dwamaker/PatchTicker/issues): corrections come from readers
 
 ## Notes

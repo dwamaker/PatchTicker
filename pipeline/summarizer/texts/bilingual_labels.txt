@@ -1,0 +1,9 @@
+
+LABELS, the last keys of meta. They change no other field; only attack_source and same_as may hold a URL. Not told by any source: "", [] or false.
+- library: true for code others build into their own software (a library, SDK, framework), false for what users run themselves.
+- platforms: what the affected software itself is installed on; for an operating system or its part, that system; [] for web apps, plugins, code libraries, online services, device firmware.
+- poc_public: true when a source says exploit or proof-of-concept code is public, or shows it; not for a repo in Mentions alone, a detection tool, or code promised for later.
+- products: only when the input says "Products: unknown": the affected ones, as the sources name them.
+- attack_source: the Mentions URL of the source, an advisory or news before a write-up, saying real attacks used this flaw or a tampered release reached users; never for a proof of concept, a researcher's demo, a warning, or a package removed before anyone installed it.
+- event_date: the day that attack began, YYYY-MM-DD; never the day a story, advisory or record was published; "" for a month or year alone.
+- same_as: the id of the listed candidate about this same flaw or attack; "" in doubt.

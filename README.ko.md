@@ -1,3 +1,20 @@
+> [!WARNING]
+> **아직 개발 중입니다. 기능과 화면이 예고 없이 바뀔 수 있습니다.**
+>
+> **요약은 AI(Claude Haiku 5.5)가 작성하며 틀릴 수 있습니다. 조치하기 전에 원문을 확인하세요.**
+>
+> 신뢰도가 낮은 항목:
+>
+> - **공격 조건**: 가장 자주 틀립니다. 조건이 빠지거나 다른 CVE의 조건과 섞일 수 있습니다.
+> - **영향받는 버전 범위**: 틀릴 수 있으며, CVE가 여러 개인 사건에서 특히 그렇습니다.
+> - **업데이트 외의 조치와 주의사항**: 빠질 수 있습니다.
+> - **한국어 표현**: 영어 단어가 남거나 원문과 뜻이 달라질 수 있습니다.
+>
+> 설치할 버전과 CVE 번호는 대체로 맞지만 보장하지 않습니다.
+> CVSS 점수, CISA KEV 등재 여부, 리눅스 배포판별 수정 여부는 AI를 거치지 않은 출처 데이터입니다.
+>
+> 개인 프로젝트이므로 예산상 더 큰 모델은 쓰지 않습니다.
+
 <p align="center">
   <a href="https://patchticker.com/"><img src="docs/assets/logo.svg" width="88" alt="Patch Ticker 로고"></a>
 </p>
@@ -33,11 +50,11 @@ Patch Ticker는 이 두 질문에 몇 초 안에 답합니다. 보안을 잘 모
 
 ## 할 수 있는 일
 
-- **실시간**: 10분마다 새 소식을 모으고, 열어 둔 화면은 자동으로 갱신됩니다.
+- **실시간**: 10분마다 새 소식이 올라오고, 열어 둔 화면은 자동으로 갱신됩니다.
 - **내 제품만 보기**: 쓰는 제품을 고르면 그 사건만 남습니다. 고른 내용은 내 브라우저에만 저장되며 주소로 공유할 수 있습니다.
 - **평소 부르는 이름으로 검색**: 아웃룩, 파폭, vscode 같은 별칭으로도 찾습니다.
 - **한국어·영어 요약**: 무엇이 문제인지, 누가 영향을 받는지, 어떻게 막는지 정리합니다.
-- **쉬운 설명**: 보안 용어 없이 위험도와 "지금 할 일" 하나만 보여 줍니다.
+- **쉬운 설명**: 펼친 사건에서 켜면 보안 용어 없이 위험도와 "지금 할 일" 하나만 보여 줍니다.
 - **주요 사건**: 점수, 제품 사용 규모, 실제 공격 여부, 최신순을 종합해 이번 주 주요 사건을 맨 위에 올립니다.
 - **CVE 번호가 나오기 전에도**: 분석 글과 메일링 리스트 소식을 바로 올리고, 번호가 붙으면 합칩니다.
 - **묶음**: 한 회사가 같은 날 낸 공지, 한 번의 업데이트로 고쳐진 취약점은 한 줄로 묶습니다.
@@ -79,18 +96,25 @@ curl -A "my-script/1.0" "https://patchticker.com/api/check?products=openssh,ngin
 | [oss-security](https://www.openwall.com/lists/oss-security/), Hacker News, GitHub | CVE 번호가 나오기 전의 소식과 분석 글 |
 | tl;dr sec, Risky Business News | 주목받는 사건 |
 | [BleepingComputer](https://www.bleepingcomputer.com/), [SecurityWeek](https://www.securityweek.com/) | 뉴스로 먼저 알려진 공격과 해킹 (CVE 번호가 없는 경우가 많음) |
+| 제조사 공지: Apple, Chrome, Drupal, Fortinet, Grafana, Jenkins, Kubernetes, Palo Alto Networks, SonicWall, Sophos, Synology | 공식 공지와 수정 버전 |
 | [KISA 보호나라](https://www.boho.or.kr/) | 사건의 CVE에 대한 한국어 보안 공지 |
 | Debian, Ubuntu, Red Hat, SUSE, Alpine, Arch 보안 트래커 | 리눅스 배포판별 수정 여부 |
+| [FIRST EPSS](https://www.first.org/epss/) | 30일 안에 악용될 확률 예측 |
+| [Nuclei 템플릿](https://github.com/projectdiscovery/nuclei-templates) | 공개된 점검 방법이 있는지 |
 
-요약은 AI가 위 원문만 바탕으로 작성한 뒤 규칙 검증과 2차 검토를 거칩니다. `/api/check`가 모르는 제품 이름은 AI가 영어 이름을 추측해 다시 찾고, 그렇게 찾은 결과는 `maybe`로 표시합니다.
+요약은 AI(Claude Haiku 5.5)가 위 원문을 바탕으로 쓰고, 규칙 검사에서 걸린 부분은 다시 고칩니다. `/api/check`가 모르는 제품 이름은 AI가 영어 이름을 추측해 다시 찾고, 그렇게 찾은 결과는 `maybe`로 표시합니다.
 
 ## 작동 방식
 
 ```
-수집기 (Docker, 10분마다)  ──쓰기──▶  Cloudflare R2 (공개 JSON)  ◀──읽기──  웹 페이지 (Cloudflare Pages)
-   CVE 목록, NVD, KEV,                 월별 사건 파일, status.json            필터와 검색은 브라우저에서
-   메일링 리스트, HN, GitHub
+파이프라인 (Docker, 네 부분, SQLite 저장소 하나)  ──쓰기──▶  Cloudflare R2     ◀──읽기──  웹 페이지 (Cloudflare Pages)
+   수집기  출처를 읽음                                     공개 JSON 파일               필터와 검색은 브라우저에서
+   가공기  사건으로 묶음
+   요약기  요약을 쓰고 검사함
+   게시기  10분마다 사이트 파일을 씀
 ```
+
+네 부분은 따로 돌아서, 하나가 멈춰도 나머지는 하던 일을 계속합니다. 다만 가공기가 30분쯤 응답이 없으면 수집기는 가공기가 돌아올 때까지 수집을 멈춥니다.
 
 방문자 요청을 처리하는 별도 백엔드 서버는 없습니다. 페이지, RSS, `/api/check` 모두 같은 공개 파일에서 만들어집니다.
 직접 실행하는 법: [docs/development.md](docs/development.md).

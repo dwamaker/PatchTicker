@@ -1,17 +1,8 @@
 .env
 *.env
 __pycache__/
+.venv/
 *.sqlite
-web/data/
-.impeccable/mocks/
-.impeccable/review/
-backup/
+# The site
+/web/data/
 .wrangler/
-# The owner's working notes and ops scripts: local, backed up to a private remote (see .git-notes), not public.
-.git-notes/
-.scratch/v1/status-*.md
-.scratch/checks/
-.scratch/perf/
-.scratch/logo/
-.impeccable/critique/
-gemini/

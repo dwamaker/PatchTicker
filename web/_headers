@@ -1,10 +1,9 @@
-# Static files only; the Functions (Incident pages, feeds, sitemaps) set their own headers.
-# The hashes are index.html's inline theme <script>, then 404.html's <style> (its only inline block); the Board's
-# stylesheet is web/board.css ('self'):
-# tests/headers.test.mjs fails when any of them changes.
-# static.cloudflareinsights.com / cloudflareinsights.com: the Web Analytics beacon Cloudflare injects (PRODUCT.md).
+# Static files only; the Functions (Incident pages, feeds, sitemaps) set their own headers. The hashes are
+# index.html's inline theme <script>, then 404.html's stored-theme <script> (edge/page.mjs PREFS_SHA256), then
+# 404.html's <style>; the Board's stylesheet is web/board.css ('self'): tests/headers.test.mjs fails when any of them
+# changes. static.cloudflareinsights.com / cloudflareinsights.com: the Web Analytics beacon Cloudflare injects.
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self' 'sha256-qWjvOxhpBtErwc0hMQj8pLwT6vGdPp+/8vq+J4yLUoY=' https://static.cloudflareinsights.com; style-src 'self' 'sha256-jXLTv3jkVEBJnpMk5aGJ0yt1wIPJMOUM1D1wt/1SQrs='; connect-src 'self' https://data.patchticker.com https://patchticker-data.dwamaker.com https://cloudflareinsights.com; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'sha256-ExvdLNWBV0VyJea7mtvf79fMIHdr7S1I+QUWvHo+6Vs=' 'sha256-qOkwi4nuouKG6oa/TmD6Doa54062C6evtQPWydc3xrc=' https://static.cloudflareinsights.com; style-src 'self' 'sha256-7qSbGsRpcfeNvlte5s+8506oJVF9dO1CFwi321LayiU='; connect-src 'self' https://data.patchticker.com https://patchticker-data.dwamaker.com https://cloudflareinsights.com; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
@@ -12,3 +11,6 @@
 /.well-known/api-catalog
   Content-Type: application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"
   Link: </.well-known/api-catalog>; rel="api-catalog"
+# Pretendard's chunks: the folder is named for its release, so a new release is a new path and these never change.
+/fonts/pretendard-1.3.9/*
+  Cache-Control: public, max-age=31536000, immutable
