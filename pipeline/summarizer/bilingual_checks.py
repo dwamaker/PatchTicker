@@ -108,12 +108,18 @@ MARKS = re.compile(r"CVE-\d{4}-\d+|(?<![A-Za-z0-9.])v?\d+(?:\.\d+)+(?:[-.]?[A-Za
                    r"|(?:(?<![A-Za-z0-9.-])|(?<=(?<![A-Za-z0-9.-])(?:19|20)\d\d-))(?:19|20)\d\d(?!\d|\.\d)"
                    r"|(?<![A-Za-z0-9])(?:\d\dH\d|KB\d{4,})(?![A-Za-z0-9])")  # a year (each of "2022-2025", none of
 # "RHSA-2026"), a release (24H2), an update (KB5135659)
+_WORD_END = r"(?:이|가|은|는|을|를|의|에|에서|에게|로|으로|과|와|도|까지|부터|보다|이며|이고|입니다|이상|이하|미만)?(?![가-힣])"
+AMOUNT = re.compile(r"(?<![A-Za-z0-9.])(?<!\bversion )(?<!\bversions )(?<!\bv )(?<!버전)(?<!버전 )[0-9]{1,9}\.[0-9]{1,9} ?"
+                    r"(?:(?:thousand|million|billion|trillion)(?![A-Za-z0-9_])"
+                    rf"|[천억조](?:여|달러|유로|위안|원)?{_WORD_END})", re.I)  # "$1.25 billion", "12.5억 달러", never
+# "1.25 조치"; not 만, which is also "only" ("2.0만 달러 결제 시")
 
 
 def marks(text):
     """The CVE IDs, dotted versions, years and release and update names a text names, for the same ones to stand in
-    both languages; a line's name ("11.0.x", "11.x") is left out, for it is written in more than one way."""
-    return {m.lstrip("v") for m in MARKS.findall(text) if not re.search(r"\.[xX]$", m)}
+    both languages; a line's name ("11.0.x", "11.x") and an amount ("$1.25 billion", 12억 5천만 달러) are left out, for
+    they are written in more than one way."""
+    return {m.lstrip("v") for m in MARKS.findall(AMOUNT.sub(" ", text)) if not re.search(r"\.[xX]$", m)}
 
 
 RECORD = re.compile(r"^CVE record (CVE-\d{4}-\d{4,}):\n(.*)$", re.M)
