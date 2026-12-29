@@ -631,6 +631,29 @@ test('only the exploited CVE wears the mark, with the KEV link, and the reason n
   assert.match(cves, /CVE-2026-126255<\/a><\/strong>[^]*?<span class="kev">Attacked<\/span> <a href="https:\/\/example\.com\/attacks"[^>]*><span class="sr-only">[^<]*<\/span>example\.com</);
 });
 
+// Each attacked CVE beside its own KEV day; board.mjs attackedParts, the Board's opened row the same.
+test('the attack row gives each attacked CVE its own KEV day, and the timeline no second one', async () => {
+  const [first, second, third] = ['CVE-2026-139968', 'CVE-2026-144980', 'CVE-2026-154040'];
+  const doc = { ...SSHOLE, id: second, cves: [first, second, third], kev_date: '2026-12-23', kev_cves: { [second]: '2026-12-23', [first]: '2026-12-28' },
+    timeline: [{ point: 'kev_listed', date: '2026-12-23' }] };
+  const day = (d) => `<span class="nw">· ${d}</span>`;
+  const id = (c, dot = '') => `<span class="nw" translate="no">${dot}${c}</span>`;
+  const attacked = async (extra, lang) => factsOf(await (await page({ ...doc, ...extra }, lang, second)).text());
+  for (const [lang, word, listed] of [['ko', '공격 발생', 'CISA KEV 등재'], ['en', 'Attacked', 'Listed in CISA KEV'], ['ja', '攻撃確認済み', 'CISA KEV 掲載']]) {
+    const two = await attacked({}, lang);
+    assert.ok(two.includes(`<dt>${word}</dt><dd>${listed} ${day('2026-12-28')}\u00a0${id(first)} ${day('2026-12-23')}\u00a0${id(second)}</dd>`), `${lang}: ${two}`);
+    assert.ok(!two.includes(`<dt>${listed}</dt>`), lang); // the timeline's step
+    const same = await attacked({ kev_cves: { [second]: '2026-12-23', [first]: '2026-12-23' } }, lang);
+    assert.ok(same.includes(`<dd>${listed} ${day('2026-12-23')} ${id(first, '· ')}, ${id(second)}</dd>`), `${lang}: ${same}`);
+    const old = await attacked({ kev_cves: undefined }, lang);
+    assert.ok(old.includes(`<dd>${listed} ${day('2026-12-23')}</dd>`), `${lang}: ${old}`);
+  }
+  const told = await attacked({ kev_cves: { [second]: '2026-12-23' }, summary: { ...SSHOLE.summary, exploited: true, exploited_source: 'https://example.com/attacks', exploited_cves: [third] } }, 'ko');
+  assert.ok(told.includes(`<dd>CISA KEV 등재 ${day('2026-12-23')}\u00a0${id(second)} ${id(third, '· ')}</dd>`), told);
+  // a day is source text: escaped
+  assert.ok((await attacked({ kev_cves: { [first]: '<b>', [second]: '2026-12-23' } }, 'ko')).includes('· &lt;b&gt;</span>'));
+});
+
 test('a document without the per-CVE keys shows no CVE beside the score and no mark', async () => {
   for (const doc of STEP4.map(before)) {
     const html = await (await page(doc, 'ko', doc.id)).text();

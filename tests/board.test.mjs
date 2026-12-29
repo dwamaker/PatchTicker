@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { nextPage, cveExploit, cveScore, exploitedCves, KEV_CATALOG, scoreCve, searchedCve, cveLines, highlightScore, pendingWhy, isWordPressPlugin, pluginName, aliasesUsed, knownVendor, SEARCH_ALIASES, vendorLedTitle, vendorName, foldByVendor, isExploited, exploitReason, namedHeadline, isLibrary, matchProducts, mergeIncidents, LINES, orderBy, pinReason, briefMarker, cveHead, oneLine, easyLine, isShellCommand, onBoard, productsOf, cvssRating, actionOf, filterBoard, filterFromQuery, filterToQuery, lineKeys, productLine, nameLine, productList, publishedAt, relativeAge, riskLevel, riskChoice, RISKS, rowTags, searchWorthy, shareLink, hasPage, slug, uniqueNames, viewFromStorage, firstProduct, titleOf, MENTION_ORDER, cveUrl, usableFixes, reportUrl, WORDS, tagFilters, tagHash, foldTags, ROW_TAGS, linkedPlace, publicDay, productOthers, conditionIds, distroTable, kevFacts, epssFact, epssProb, epssRise, epssRiseOf, epssWords, detailSentences, detailParts, refsHead, conditionPending, conditionsNote, officialNotice, cveRows, listedMentions, detailGroups, DETAILS_MAX, cweNames, patchWord, foldNewest, localDay, fixTable, fixesLead, rowKey, pinOrder, HIGHLIGHTS, stepDistance, oldEvent, sinceStillTrue, statusCounts } from '../web/board.mjs';
 import { FEED_NAMES, vendorOf, sameKeys, feedPath, productFeed, LANGS, langPrefix, withJapanese, giveJapanese, answerCounts, mentionGroups, MENTIONS_SHOWN, listboxStep, productKey, useVendors } from '../web/board.mjs';
+import { attackedParts, timelineSteps } from '../web/board.mjs'; // each attacked CVE beside its own KEV day
 import { readQuery } from '../edge/check.mjs';
 // The vendor spellings these tests rely on, as the uploaded vendors.json gives them (the page hands it in at load).
 const VENDORS = { ibm: 'IBM', microsoft: 'Microsoft', sonicwall: 'SonicWall', google: 'Google' };
@@ -1380,6 +1381,58 @@ test('each CVE says its own score and exploited state; only CVEs the Incident ho
   assert.equal(scoreCve(synology), 'CVE-2026-76954');
   assert.equal(scoreCve({ ...chrome, top_cve: 'CVE-2026-1' }), null);
   assert.equal(scoreCve({ ...chrome, cves: ['CVE-2026-125345'] }), null); // one CVE needs no name
+});
+
+// Each attacked CVE beside its own KEV day: Movable Type showed the group's earliest day beside a CVE listed five
+// days later.
+const [MT1, MT2, MT3, MT4] = ['CVE-2026-139968', 'CVE-2026-144980', 'CVE-2026-154040', 'CVE-2026-150519'];
+const movable = { id: MT2, cves: [MT1, MT2, MT3, MT4], kev: true, kev_date: '2026-12-23', kev_cves: { [MT2]: '2026-12-23', [MT1]: '2026-12-28' } };
+const attackedText = (i) => attackedParts(i).map((p) => p.before + p.text).join('');
+const toldOf = (...cves) => ({ exploited: true, exploited_source: 'https://example.com/attacks', exploited_cves: cves });
+
+test('attacked CVEs of several KEV days stand each behind its own day, in the order of the Incident\'s CVEs', () => {
+  assert.equal(attackedText(movable), ` · 2026-12-28\u00a0${MT1} · 2026-12-23\u00a0${MT2}`);
+  assert.equal(attackedText({ ...movable, kev_cves: { ...movable.kev_cves, [MT4]: '2026-12-28' } }), ` · 2026-12-28\u00a0${MT1}, ${MT4} · 2026-12-23\u00a0${MT2}`);
+  // the ids alone are ids (translate="no"), the days alone days
+  assert.deepEqual(attackedParts(movable).map((p) => [p.id === true, p.day]), [[false, '2026-12-28'], [true, undefined], [false, '2026-12-23'], [true, undefined]]);
+});
+
+test('attacked CVEs of one KEV day, one CVE and an older document read as before', () => {
+  assert.equal(attackedText({ ...movable, kev_cves: { [MT2]: '2026-12-23', [MT1]: '2026-12-23' } }), ` · 2026-12-23 · ${MT1}, ${MT2}`);
+  assert.equal(attackedText({ ...movable, kev_cves: { [MT2]: '2026-12-23' } }), ` · 2026-12-23 · ${MT2}`);
+  assert.equal(attackedText({ ...movable, cves: [MT2] }), ' · 2026-12-23');
+  assert.equal(attackedText({ ...movable, kev_cves: undefined }), ' · 2026-12-23');
+  assert.equal(attackedText({ ...movable, kev_cves: undefined, summary: toldOf(MT1, MT2) }), ` · 2026-12-23 · ${MT1}, ${MT2}`);
+  assert.equal(attackedText({ ...movable, kev_cves: undefined, kev_date: undefined }), ''); // listed before the date was kept
+  assert.equal(attackedText({ ...movable, kev: false, kev_cves: {}, summary: toldOf(MT1, MT2) }), ` · ${MT1}, ${MT2}`); // a source's attack has no day
+  assert.deepEqual(attackedParts({ ...movable, kev: false, kev_cves: {} }), []);
+});
+
+test('an attacked CVE the source alone names stands without a day, after the listed ones', () => {
+  const one = { ...movable, kev_cves: { [MT2]: '2026-12-23' } };
+  assert.equal(attackedText({ ...one, summary: toldOf(MT2, MT3) }), ` · 2026-12-23\u00a0${MT2} · ${MT3}`);
+  assert.equal(attackedText({ ...one, summary: toldOf(MT1, MT3) }), ` · 2026-12-23\u00a0${MT2} · ${MT1}, ${MT3}`); // the first CVE too: right behind the listing's words it would look listed
+  assert.equal(attackedText({ ...movable, summary: toldOf(MT3) }), ` · 2026-12-28\u00a0${MT1} · 2026-12-23\u00a0${MT2} · ${MT3}`);
+});
+
+test('the one KEV day of a group is its leading CVE\'s own, else the group\'s; a refresh sees it change', () => {
+  assert.deepEqual(exploitReason(movable), { kind: 'kev', date: '2026-12-28' });
+  assert.equal(exploitReason({ ...movable, cves: [MT3, MT1, MT2] }).date, '2026-12-23'); // the leading CVE is not listed
+  assert.equal(exploitReason({ ...movable, kev_cves: undefined }).date, '2026-12-23');
+  assert.equal(exploitReason({ ...movable, cves: [MT1] }).date, '2026-12-23'); // one CVE: its document's day, as before
+  // the leading CVE listed later leaves kev_date, the earliest, as it was: the row view still replaces the held one
+  const held = { ...movable, kev_cves: { [MT2]: '2026-12-23' } };
+  const row = { ...movable, rows: true };
+  assert.equal(mergeIncidents([held], [row]).incidents[0], row);
+  assert.equal(mergeIncidents([movable], [row]).incidents[0], movable);
+});
+
+test('the timeline does not say a KEV day again that the attacked CVEs\' row shows', () => {
+  const steps = (i, date) => timelineSteps({ ...i, published: '2026-12-23T05:51:56Z', timeline: [{ point: 'kev_listed', date }] }).map((x) => x.date);
+  assert.deepEqual(steps(movable, '2026-12-23'), []); // the earliest, though the leading CVE's is another
+  assert.deepEqual(steps(movable, '2026-12-28'), []);
+  assert.deepEqual(steps({ ...movable, kev_cves: { [MT1]: '2026-12-28' } }, '2026-12-23'), []); // kev_date itself, which the CVEs' own days replace
+  assert.deepEqual(steps(movable, '2026-12-25'), ['2026-12-25']); // a day the row does not show stays
 });
 
 test('a document without the per-CVE keys names no CVE and marks none', () => {

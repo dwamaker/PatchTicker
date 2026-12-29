@@ -226,10 +226,15 @@ const trial = (n, types) => {
     cve_scores: Object.fromEntries(cves.map((c, k) => [c, { cvss: k % 9 ? [9.8, 8.8, 7.8, 7.5, 6.5, 5.5, 4.3, 3.3][k % 8] : null }])),
     cve_facts: Object.fromEntries(cves.map((c, k) => [c, { cwes: k % 13 ? [{ cweId: ids[k % types], description: 'x' }] : [] }])) }) };
 };
+// Each attacked CVE beside its own KEV day: the leading CVE listed after the group's earliest day.
+const TWO_DAYS = { cves: ['CVE-2026-123158', 'CVE-2026-123159', 'CVE-2026-123160'], kev_date: '2026-11-07',
+  kev_cves: { 'CVE-2026-123159': '2026-11-07', 'CVE-2026-123158': '2026-11-08' }, timeline: [{ point: 'kev_listed', date: '2026-11-07' }] };
 const ROWS = { ...DOCS,
   'CVE-2026-128305: 568 CVEs, 58 CWE ids, 22 products': trial(568, 58),
   'CVE-2026-135314: 74 CVEs': trial(74, 9),
   'a release group of forty CVEs and twelve weakness types': bigGroup,
+  'attacked CVEs of two KEV days': made({}, {}, TWO_DAYS),
+  'an attacked CVE the source alone names': made({ exploited: true, exploited_source: 'https://example.org/attacks', exploited_cves: ['CVE-2026-123160'] }, {}, TWO_DAYS),
   'a group whose conditions name some of its CVEs': made({}, { conditions: ['CVE-2026-123159: the renderer process must first be compromised'] }, { cves: ['CVE-2026-123158', 'CVE-2026-123159', 'CVE-2026-123160'] }),
   'one CVE with three weakness types': made({}, {}, { cve_facts: { 'CVE-2026-123158': { cwes: ['CWE-79', 'CWE-89', 'CWE-22'].map((id) => ({ cweId: id, description: `${id} text` })) } } }),
   'no Summary yet (a quick title)': BARE,
@@ -589,6 +594,23 @@ test('the page never shows what the Board\'s Normal opened row does not, in ever
     }
   }
   assert.ok(checked > 40, String(checked));
+});
+
+// Each attacked CVE beside its own KEV day: the opened row's 공격 발생 fact in both views, its ids left by page
+// translation, and a Highlight's strip, which gives the leading CVE's own day.
+test('the opened row gives each attacked CVE its own KEV day, the strip the leading CVE\'s', () => {
+  const doc = ROWS['attacked CVEs of two KEV days'];
+  for (const view of [boardView('normal'), boardView('easy')]) {
+    for (const lang of LANGS) {
+      const [li] = view.drawn(doc, lang, { pinned: true });
+      assert.equal(findClass(li, 'c-ev').textContent, `${WORDS[lang].kevListed} 2026-11-08`, lang);
+      const kids = findClass(li, 'facts').children;
+      const value = kids[kids.findIndex((c) => c.tagName === 'DT' && c.textContent === WORDS[lang].kevReason) + 1];
+      assert.equal(value.textContent, `${WORDS[lang].kevListed} · 2026-11-08\u00a0CVE-2026-123158 · 2026-11-07\u00a0CVE-2026-123159`, lang);
+      assert.deepEqual(value.children.map((c) => [c.className, c.translate]), [['nw', undefined], ['nw', false], ['nw', undefined], ['nw', false]], lang);
+      assert.ok(!kids.some((c) => c.tagName === 'DT' && c.textContent === WORDS[lang].kevListed), lang); // no second row from the timeline
+    }
+  }
 });
 
 // The timeline's rows of the page's facts (처음 게시, CISA KEV 등재, 처음 확인), each time as the page's LOCAL_TIME script

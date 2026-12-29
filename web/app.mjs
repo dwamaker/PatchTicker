@@ -1,4 +1,4 @@
-import { cveLines, cveExploit, cveScore, exploitedCves, scorePair, scoreCve, searchedCve, WORDPRESS, pluginName, aliasesUsed, exploitReason, isLibrary, namedHeadline, knownVendor, vendorLedTitle, vendorName, foldByVendor, uniqueNames, pickerEntries, rankEntries,  starterPacks, listTable, num,mergeIncidents, rowShows, useSearchTexts, LINK_KINDS, OSES, PINNED, RISKS, SORTS, pinReason, briefMarker, cveHead, easyLine, isShellCommand, MANY_DEVICES, onBoard, cvssRating, actionOf, filterBoard, isExploited, lineKeys, rowPlatforms, orderBy, filterFromQuery, filterToQuery, nameLine, productList, publishedAt, publishedDay, dayAge, relativeAge, riskLevel, pendingWhy, severityWord, provisionalLevel, rowTags, shareLink, hasPage, slug, viewFromStorage, firstProduct, mentionGroups, cveUrl, usableFixes, reportUrl, WORDS, tagFilters, foldTags, linkedPlace, productOthers, publicDay, conditionIds, distroTable, foldNewest, localDay, fixTable, fixesLead, FIXES_SHOWN, rowKey, pinOrder, stepDistance, nextPage, sinceStillTrue, productLine, answerCounts, MENTION_ORDER } from './board.mjs';
+import { cveLines, cveExploit, cveScore, attackedParts, scorePair, scoreCve, searchedCve, WORDPRESS, pluginName, aliasesUsed, exploitReason, isLibrary, namedHeadline, knownVendor, vendorLedTitle, vendorName, foldByVendor, uniqueNames, pickerEntries, rankEntries,  starterPacks, listTable, num,mergeIncidents, rowShows, useSearchTexts, LINK_KINDS, OSES, PINNED, RISKS, SORTS, pinReason, briefMarker, cveHead, easyLine, isShellCommand, MANY_DEVICES, onBoard, cvssRating, actionOf, filterBoard, isExploited, lineKeys, rowPlatforms, orderBy, filterFromQuery, filterToQuery, nameLine, productList, publishedAt, publishedDay, dayAge, relativeAge, riskLevel, pendingWhy, severityWord, provisionalLevel, rowTags, shareLink, hasPage, slug, viewFromStorage, firstProduct, mentionGroups, cveUrl, usableFixes, reportUrl, WORDS, tagFilters, foldTags, linkedPlace, productOthers, publicDay, conditionIds, distroTable, foldNewest, localDay, fixTable, fixesLead, FIXES_SHOWN, rowKey, pinOrder, stepDistance, nextPage, sinceStillTrue, productLine, answerCounts, MENTION_ORDER } from './board.mjs';
 import { epssFact, epssRiseOf, epssWords, TREND_ICON, kevFacts, patchWord, titleOf, SHARE_ICON, COPY_ICON, CHECK_ICON } from './board.mjs';
 import { detailParts, listedMentions, nucleiPages, oneLine, ransomwareKnown, todoBlocks } from './board.mjs';
 import { CONDITIONS_OPEN, conditionPending, conditionsNote, cveRows, localTime, officialNotice, officialRefs, plainTag, refsHead, riskChoice, stepRows } from './board.mjs';
@@ -4344,16 +4344,15 @@ function details(incident, onStrip = false) {
   // "CISA KEV 등재 <day>" (evidenceCell), so its panel does not say it again unless it names the attacked CVEs of a
   // group; a reporting source stays, as the strip has no link. With the facts on top it is one of them (공격 발생).
   const reason = exploitReason(incident);
-  const hit = reason && incident.cves.length > 1 ? exploitedCves(incident) : [];
+  // the KEV day and, in a group, which CVEs are attacked, each by its own day (older data names none); the day never
+  // breaks at its hyphens, and a " · " travels with what follows it, never hanging at a line's end
+  const attacked = attackedParts(incident);
   let why = null;
   // a Highlight's strip has no ransomware tail: with one, its Normal panel says the row
-  if (reason && !(onStrip && reason.kind === 'kev' && !hit.length && !(withSummary && ransomwareKnown(incident)))) {
+  if (reason && !(onStrip && reason.kind === 'kev' && !attacked.some((p) => p.id) && !(withSummary && ransomwareKnown(incident)))) {
     why = para('why-line', reason.kind === 'kev' ? t.kevListed : '');
-    // the day never breaks at its hyphens; a " · " travels with what follows it, never hanging at a line's end
-    if (reason.kind === 'kev' && reason.date) why.append(' ', el('span', 'nw', `· ${reason.date}`));
     if (reason.kind === 'source') why.append(anchor(reason.url, host(reason.url)));
-    // In a group, which CVEs are attacked (older data names none).
-    if (hit.length) why.append(' ', ...hit.flatMap((cve, n) => [...(n ? [', '] : []), el('span', 'nw', n ? cve : `· ${cve}`)]));
+    for (const p of attacked) why.append(p.before, p.id ? Object.assign(el('span', 'nw', p.text), { translate: false }) : el('span', 'nw', p.text));
     // the catalog's Known, as 세부 정보 says it, unbroken, as the Incident page's row
     if (withSummary && ransomwareKnown(incident)) why.append(' ', el('span', 'nw', `· ${t.ransomwareTag}`));
     facts.push([reason.kind === 'kev' ? t.kevReason : t.attackSource.replace(/[:：]\s*$/, ''), [...why.childNodes]]);

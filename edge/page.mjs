@@ -4,7 +4,7 @@
 // search-worthy) are the Board's own, imported from web/board.mjs, and so are the shared words (WORDS); only the
 // page's own words live here. Titles, Summaries and URLs come from the web and a model: every text is escaped and
 // only http(s) addresses become links.
-import { num, conditionIds, cveExploit, cveHead, cveLines, cveScore, cveUrl, cvssRating, exploitedCves, exploitReason, scoreCve, foldTags, isExploited, mentionGroups, MENTIONS_SHOWN, onBoard, nameLine, pendingWhy, productOthers, provisionalLevel, severityWord, productsOf, publicDay, publishedDay, reportUrl, riskLevel, scorePair, searchWorthy, tagFilters, tagHash, withinKeepDays, withinPageDays, PAGE_DAYS, WORDS, LANGS, oneLine } from '../web/board.mjs';
+import { num, conditionIds, cveExploit, cveHead, cveLines, cveScore, cveUrl, cvssRating, attackedParts, exploitReason, scoreCve, foldTags, isExploited, mentionGroups, MENTIONS_SHOWN, onBoard, nameLine, pendingWhy, productOthers, provisionalLevel, severityWord, productsOf, publicDay, publishedDay, reportUrl, riskLevel, scorePair, searchWorthy, tagFilters, tagHash, withinKeepDays, withinPageDays, PAGE_DAYS, WORDS, LANGS, oneLine } from '../web/board.mjs';
 import { CONDITIONS_OPEN, conditionPending, conditionsNote, cveRows, detailParts, ledTitle, plainTag, listedMentions, nucleiPages, officialNotice, ransomwareKnown, refsHead, stepRows } from '../web/board.mjs';
 import { epssFact, epssWords, TREND_ICON } from '../web/board.mjs'; // EPSS rise
 import { SHARE_ICON, COPY_ICON, CHECK_ICON } from '../web/board.mjs'; // The Board's 공유 and 복사 buttons, drawn alike
@@ -262,10 +262,10 @@ function facts(i, lang, t, epss = null) {
   if (publicDay(i)) rows.push([t.publicDate, esc(publicDay(i))]);
   const reason = exploitReason(i);
   if (reason) {
-    const hit = i.cves.length > 1 ? exploitedCves(i) : []; // which CVEs of a group are attacked; older data names none
     // a " · " travels with what follows it, inside its unbroken span, so it never hangs at a line's end
-    let why = reason.kind === 'kev' ? `${esc(t.kevListed)}${reason.date ? ` <span class="nw">· ${esc(reason.date)}</span>` : ''}` : link(reason.url, host(reason.url), t);
-    if (hit.length) why += ` ${hit.map((c, n) => `<span class="nw" translate="no">${n ? '' : '· '}${esc(c)}</span>`).join(', ')}`;
+    let why = reason.kind === 'kev' ? esc(t.kevListed) : link(reason.url, host(reason.url), t);
+    // the KEV day and, in a group, which CVEs are attacked, each by its own day; older data names none
+    why += attackedParts(i).map((p) => `${p.before}<span class="nw"${p.id ? ' translate="no"' : ''}>${esc(p.text)}</span>`).join('');
     // The catalog's Known, as 세부 정보 says it; unbroken
     if (ransomwareKnown(i)) why += ` <span class="nw">· ${esc(t.ransomwareTag)}</span>`;
     rows.push([reason.kind === 'kev' ? t.kevReason : t.attackSource.replace(/[:：]\s*$/, ''), why]);

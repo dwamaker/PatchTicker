@@ -222,7 +222,7 @@ export function starterPacks(entryOf, packs = STARTER_PACKS) {
 // (rows.json, marked rows) replaces a held full Incident only when what its row shows changed: a new KEV listing,
 // score, Summary, quick title or HN points must show, but an unchanged one keeps the full object, whose details are
 // still right.
-export const rowShows = (i) => JSON.stringify([i.summary?.at, i.kev, i.kev_date, i.cvss, i.published, i.published_day, i.mentions?.length,
+export const rowShows = (i) => JSON.stringify([i.summary?.at, i.kev, i.kev_date, exploitReason(i)?.date, i.cvss, i.published, i.published_day, i.mentions?.length,
   Math.max(0, ...(i.mentions || []).map((m) => m.points || 0)), i.summary_error?.final, (i.products || []).map((p) => p.id),
   i.quick_title?.ko?.title, i.quick_title?.en?.title, i.known, i.known_tier, i.known_kind, (i.cves || []).join(), i.top_cve]); // The Lead CVE names the row
 // week: fresh is the full week (board/recent.json), the truth for row views; one it does not hold left the week or
@@ -367,9 +367,11 @@ export const viewFromStorage = (saved) => (saved === 'easy' ? 'easy' : 'normal')
 const sourced = (s) => s?.exploited === true && typeof s.exploited_source === 'string' && Boolean(s.exploited_source);
 export const isExploited = (i) => Boolean(i.kev || sourced(i.summary));
 
-// Why a row is 악용 발생, for the panel: the KEV listing (with its day when known), else the source reporting attacks.
+// Why a row is 악용 발생, for the panel: the KEV listing (with its day when known), else the source reporting attacks. A
+// group's one day stands beside its leading CVE, so it is that CVE's own where kev_cves holds it; kev_date, the
+// earliest among its CVEs, otherwise.
 export function exploitReason(i) {
-  if (i.kev) return { kind: 'kev', date: i.kev_date || '' };
+  if (i.kev) return { kind: 'kev', date: (i.cves?.length > 1 && kevDayOf(i, i.cves[0])) || i.kev_date || '' };
   return sourced(i.summary) ? { kind: 'source', url: i.summary.exploited_source } : null;
 }
 
@@ -385,6 +387,28 @@ export function cveExploit(i, cve) {
 }
 // The Incident's exploited CVEs, in its own (view) order; only ids it holds.
 export const exploitedCves = (i) => (i.cves || []).filter((c) => cveExploit(i, c));
+// The day CISA listed this one CVE, '' when kev_cves does not hold it.
+const kevDayOf = (i, cve) => (Object.hasOwn(kevCves(i), cve) && typeof kevCves(i)[cve] === 'string' ? kevCves(i)[cve] : '');
+// What the 공격 발생 row says after its first words, on the Incident page and in the opened row alike: the KEV day and,
+// in a group, the attacked CVEs. One day for them all: " · day · CVE-A, CVE-B"; several: each day before its own
+// CVEs, " · day CVE-A · day CVE-B", in the CVEs' order, those the source alone names last, with no day. A day and its
+// first CVE never part at a line's end: beside the next CVE it would read as that one's. Unbroken parts [{before,
+// text, day | id}]: before joins it to the one before it.
+export function attackedParts(i) {
+  const reason = exploitReason(i);
+  if (!reason) return [];
+  const hit = i.cves?.length > 1 ? exploitedCves(i) : [];
+  const dayOf = (cve) => (reason.kind === 'kev' ? kevDayOf(i, cve) : '');
+  const days = [...new Set(hit.map(dayOf).filter(Boolean))];
+  const undated = hit.filter((cve) => !dayOf(cve));
+  const dayPart = (day) => ({ before: ' ', text: `· ${day}`, day });
+  const ids = (cves, dot = '', first = ' ') => cves.map((cve, n) => ({ before: n ? ', ' : first, text: n ? cve : `${dot}${cve}`, id: true }));
+  if (!days.length || (days.length === 1 && !undated.length)) {
+    const day = days[0] || reason.date;
+    return [...(day ? [dayPart(day)] : []), ...ids(hit, '· ')];
+  }
+  return [...days.flatMap((day) => [dayPart(day), ...ids(hit.filter((cve) => dayOf(cve) === day), '', '\u00a0')]), ...ids(undated, '· ')];
+}
 // One CVE's own score, null when the Pipeline has none for it.
 export const cveScore = (i, cve) => (Number.isFinite(i.cve_scores?.[cve]?.cvss) ? i.cve_scores[cve].cvss : null);
 // The CVE the Incident's score (the highest) belongs to, named only in a group: one CVE needs no name. When a page
@@ -1346,14 +1370,14 @@ export function nucleiPages(i) {
 }
 // The timeline's steps an opened row draws, each a row of its own in the document's order (never sorted: a day with
 // no clock or a KEV day against a time cannot be ordered without claiming more than the data says): a point with
-// words and a date that is a day or a time; the KEV step left out when the 공격 발생 row shows that day; 처음 확인 only where
-// nothing says the publish time, from the Incident when no step holds it. [{point, date}].
+// words and a date that is a day or a time; the KEV step (kev_date) left out when the 공격 발생 row shows that day or the
+// CVEs' own days in its place; 처음 확인 only where nothing says the publish time, from the Incident when no step holds
+// it. [{point, date}].
 const STEPS = ['published', 'kev_listed', 'first_seen'];
 export function timelineSteps(i) {
-  const reason = exploitReason(i);
-  const shown = reason?.kind === 'kev' ? reason.date : '';
+  const shown = i.kev ? [i.kev_date, ...attackedParts(i).map((p) => p.day)] : [];
   const points = (Array.isArray(i.timeline) ? i.timeline : []).filter((x) => x && STEPS.includes(x.point) && typeof x.date === 'string'
-    && (DAY.test(x.date) || Number.isFinite(Date.parse(x.date))) && !(x.point === 'kev_listed' && shown && x.date === shown));
+    && (DAY.test(x.date) || Number.isFinite(Date.parse(x.date))) && !(x.point === 'kev_listed' && shown.includes(x.date)));
   const dated = Boolean(i.published) || points.some((x) => x.point === 'published');
   const steps = points.filter((x) => !(dated && x.point === 'first_seen'));
   if (!dated && !points.some((x) => x.point === 'first_seen')) steps.push({ point: 'first_seen', date: i.first_seen });
