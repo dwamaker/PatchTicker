@@ -852,15 +852,16 @@ class Tables:
 
     def points(self, sources, item, points):
         """Writes a story's points on its Mentions, whichever Incidents hold it. Returns how many changed; None when
-        nobody holds the story."""
+        nobody holds the story. Fewer than those held change nothing: the two Sources that give them do not agree by
+        the minute, and the older count would undo the newer one again and again."""
         marks = ", ".join("?" * len(sources))
         # Each Incident holding the story is marked: its points are in the Incident's document, and in its list.
         for incident, in self.db.execute(f"SELECT DISTINCT incident FROM mention WHERE item = ? AND source IN ({marks})"
-                                         " AND points IS NOT ?", (item, *sources, points)).fetchall():
+                                         " AND (points IS NULL OR points < ?)", (item, *sources, points)).fetchall():
             self.mark(incident, "points")
             self.reworded.add(incident)
-        changed = self.db.execute(f"UPDATE mention SET points = ? WHERE item = ? AND source IN ({marks}) AND points"
-                                  " IS NOT ?", (points, item, *sources, points)).rowcount
+        changed = self.db.execute(f"UPDATE mention SET points = ? WHERE item = ? AND source IN ({marks}) AND"
+                                  " (points IS NULL OR points < ?)", (points, item, *sources, points)).rowcount
         if changed or self.one(f"SELECT 1 FROM mention WHERE item = ? AND source IN ({marks})", item, *sources):
             return changed
         return None
