@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ogResponse } from '../edge/og.mjs';
-import * as entry from '../functions/og/[lang]/[name].js';
+import worker from '../web/_worker.js';
 
 const CARD = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1]);
 const SITE_PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 2]);
@@ -65,21 +65,21 @@ test('a bucket that cannot be read answers 503, never the fallback; so does a mi
   assert.equal((await ogResponse({ DATA: store(), ASSETS: assets([], 404) }, URL_OF('ko', name), 'ko', name)).status, 503);
 });
 
-// The entry file: HEAD as GET, without the body; the fallback is asked by a plain GET even when the visitor's HEAD
+// Through the Worker: HEAD as GET, without the body; the fallback is asked by a plain GET even when the visitor's HEAD
 // carries a validator, so it is never a bodiless answer or a 304.
-test('the entry file answers HEAD as GET, without the body', async () => {
+test('the Worker answers HEAD as GET, without the body', async () => {
   for (const cards of [{ 'og/ko/CVE-2026-1234.png': CARD }, {}]) {
     const asked = [];
-    const context = (method) => ({ request: new Request(URL_OF('ko', 'CVE-2026-1234.png'), { method, headers: { 'if-none-match': '"e"' } }),
-      env: { DATA: store(cards), ASSETS: assets(asked) }, params: { lang: 'ko', name: 'CVE-2026-1234.png' }, waitUntil: () => {} });
-    const get = await entry.onRequestGet(context('GET'));
-    const head = await entry.onRequestHead(context('HEAD'));
+    const ask = (method) => worker.fetch(new Request(URL_OF('ko', 'CVE-2026-1234.png'), { method, headers: { 'if-none-match': '"e"' } }),
+      { DATA: store(cards), ASSETS: assets(asked) }, { waitUntil: () => {} });
+    const get = await ask('GET');
+    const head = await ask('HEAD');
     assert.equal(get.status, 200);
     assert.equal(head.status, 200);
     assert.deepEqual([...head.headers], [...get.headers]);
     assert.equal((await head.arrayBuffer()).byteLength, 0);
     for (const req of asked) assert.deepEqual([req.method, req.headers.get('if-none-match')], ['GET', null]);
   }
-  const miss = await entry.onRequestHead({ request: new Request(URL_OF('ja', 'x.png'), { method: 'HEAD' }), env: { DATA: store(), ASSETS: assets() }, params: { lang: 'ja', name: 'x.png' }, waitUntil: () => {} });
+  const miss = await worker.fetch(new Request(URL_OF('ja', 'x.png'), { method: 'HEAD' }), { DATA: store(), ASSETS: assets() }, { waitUntil: () => {} });
   assert.equal(miss.status, 404);
 });

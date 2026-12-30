@@ -11,6 +11,7 @@ import { cached, readJson } from '../edge/shared.mjs';
 import { COPY_SCRIPT } from '../edge/page.mjs';
 import { WORDS, SHARE_ICON, COPY_ICON, CHECK_ICON } from '../web/board.mjs';
 import { escapeXml } from '../edge/shared.mjs';
+import worker from '../web/_worker.js';
 
 const NOW = Date.parse('2026-11-09T12:00:00Z');
 const reads = [];
@@ -488,41 +489,39 @@ test('the edge cache keeps 200, 301, 302, 404 and 410 answers, never a 503', asy
   assert.deepEqual(stored, [200, 301, 302, 404, 410]);
 });
 
-// HEAD (link checkers, feed validators, preview bots): every entry file answers it as GET does, without the body.
-// Without a HEAD handler Pages served index.html for it: 200, text/html, for a feed, a sitemap or an unknown slug.
-const entry = async (path) => (await import(`../functions/${path}`));
-const context = (url, method, docs, params = {}) => ({ request: new Request(url, { method }), env: { DATA: bucket(docs) }, params, waitUntil: () => {} });
-async function headLikeGet(path, url, docs, params) {
-  const fn = await entry(path);
-  const get = await fn.onRequestGet(context(url, 'GET', docs, params));
-  const head = await fn.onRequestHead(context(url, 'HEAD', docs, params));
+// HEAD (link checkers, feed validators, preview bots): every address of the Worker answers it as GET does, without the
+// body. Without a HEAD handler Pages served index.html for it: 200, text/html, for a feed, a sitemap or an unknown slug.
+async function headLikeGet(url, docs) {
+  const ask = (method) => worker.fetch(new Request(url, { method }), { DATA: bucket(docs) }, { waitUntil: () => {} });
+  const get = await ask('GET');
+  const head = await ask('HEAD');
   assert.equal(head.status, get.status, url);
   assert.deepEqual([...head.headers], [...get.headers], url);
   assert.equal(await head.text(), '', url);
   return get;
 }
 
-test('HEAD answers as GET does, without the body, on every function', async () => {
-  const today = new Date().toISOString(); // the entry files render at the real time
+test('HEAD answers as GET does, without the body, whatever the status', async () => {
+  const today = new Date().toISOString(); // the Worker renders at the real time
   const live = { ...SSHOLE, first_seen: today };
   const feed = { 'board/feed.json': { incidents: [live] } };
-  for (const [path, url] of [['feed.xml.js', 'https://patchticker.com/feed.xml'], ['en/feed.xml.js', 'https://patchticker.com/en/feed.xml']]) {
-    const get = await headLikeGet(path, url, feed);
+  for (const url of ['https://patchticker.com/feed.xml', 'https://patchticker.com/en/feed.xml']) {
+    const get = await headLikeGet(url, feed);
     assert.equal(get.status, 200);
     assert.match(get.headers.get('content-type'), /xml/);
   }
-  const sitemap = await headLikeGet('sitemaps/[name].js', 'https://patchticker.com/sitemaps/incidents-0.xml',
-    { 'sitemap.json': { pages: { 'CVE-2026-123158': { first_seen: today, changed: today } } } }, { name: 'incidents-0.xml' });
+  const sitemap = await headLikeGet('https://patchticker.com/sitemaps/incidents-0.xml',
+    { 'sitemap.json': { pages: { 'CVE-2026-123158': { first_seen: today, changed: today } } } });
   assert.equal(sitemap.status, 200);
   assert.match(await sitemap.text(), /CVE-2026-123158/);
   const docs = { 'pages/CVE-2026-123158.json': live, 'pages/CVE-2026-1002.json': { ...MOVED, moved: today } };
-  for (const [path, url, name, status] of [
-    ['i/[slug].js', 'https://patchticker.com/i/CVE-2026-123158', 'CVE-2026-123158', 200],
-    ['en/i/[slug].js', 'https://patchticker.com/en/i/CVE-2026-123158', 'CVE-2026-123158', 200],
-    ['i/[slug].js', 'https://patchticker.com/i/CVE-2026-99999', 'CVE-2026-99999', 404],
-    ['i/[slug].js', 'https://patchticker.com/i/CVE-2026-1002', 'CVE-2026-1002', 301],
-  ]) assert.equal((await headLikeGet(path, url, docs, { slug: name })).status, status, url);
-  assert.equal((await headLikeGet('feed.xml.js', 'https://patchticker.com/feed.xml', {})).status, 503); // Retry-After too
+  for (const [url, status] of [
+    ['https://patchticker.com/i/CVE-2026-123158', 200],
+    ['https://patchticker.com/en/i/CVE-2026-123158', 200],
+    ['https://patchticker.com/i/CVE-2026-99999', 404],
+    ['https://patchticker.com/i/CVE-2026-1002', 301],
+  ]) assert.equal((await headLikeGet(url, docs)).status, status, url);
+  assert.equal((await headLikeGet('https://patchticker.com/feed.xml', {})).status, 503); // Retry-After too
 });
 
 test('a HEAD shares the cache entry of a GET, and never stores a bodiless answer', async () => {

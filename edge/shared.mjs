@@ -1,6 +1,6 @@
 // What every Pages Function uses: the site address, escaping, the store read that fails closed, the edge cache, and
 // what to do (the page and the feed alike).
-import { FIXES_SHOWN, todoBlocks, useVendors, withJapanese, LANGS, WORDS } from '../web/board.mjs';
+import { FIXES_SHOWN, giveJapanese, todoBlocks, useVendors, LANGS, WORDS } from '../web/board.mjs';
 
 export const SITE = 'https://patchticker.com';
 export { boardPath } from '../web/board.mjs'; // the Board in a language: English at /en/, else / (edge/home.mjs)
@@ -28,18 +28,34 @@ export async function checkSlug(id) {
 }
 
 // bucket: the R2 binding (anything with get(key) -> { text() } or null). A missing document is null. lang 'ja' gets
-// the English twin as Japanese (board.mjs withJapanese); any other parses plain, the reviver costs ~5x the parse.
+// the English twin as Japanese (board.mjs giveJapanese, in place: a reviver costs ~5x the parse).
 export async function readJson(bucket, key, lang) {
   const obj = await bucket.get(key);
-  return obj && JSON.parse(await obj.text(), lang === 'ja' ? withJapanese : undefined);
+  const doc = obj && JSON.parse(await obj.text());
+  return lang === 'ja' ? giveJapanese(doc) : doc;
+}
+
+// A document every page needs, kept parsed while this Worker lives and asked for again each time: R2 sends its body only
+// when its etag is another one, so a new version is read at once and an unchanged one is not parsed anew. The caller
+// never changes it.
+const held = new Map(); // key -> { etag, doc }
+export async function readHeld(bucket, key) {
+  const last = held.get(key);
+  const obj = await bucket.get(key, last && { onlyIf: { etagDoesNotMatch: last.etag } });
+  if (last && obj && !obj.body) return last.doc;
+  const doc = obj && JSON.parse(await obj.text());
+  if (obj?.etag) held.set(key, { etag: obj.etag, doc });
+  else held.delete(key);
+  return doc;
 }
 
 // Vendor spellings live with the data: the vendors.json the Publisher uploads at the bucket's root, read before any
 // rule that names a Product. Missing or not an object, it fails like any other document the answer needs.
+let vendors = null; // the table in use
 export async function readVendors(bucket) {
-  const doc = await readJson(bucket, 'vendors.json');
+  const doc = await readHeld(bucket, 'vendors.json');
   if (!doc || typeof doc !== 'object' || Array.isArray(doc)) throw new Error('vendors.json missing');
-  useVendors(doc);
+  if (doc !== vendors) useVendors(vendors = doc);
 }
 
 // Fail closed: a store that cannot be read, or a document the renderer cannot use, answers down() (a 503 note with a
@@ -59,7 +75,7 @@ export const unavailable = (what) => new Response(`${what} is unavailable right 
 // The edge cache in front of a renderer, so a burst of requests (crawlers on expired pages too) reads R2 once per
 // cache time. Each answer's cache-control says how long; a 503 is never kept, so the next request tries R2 again.
 // A HEAD gets GET's status and headers without the body, read from and kept under GET's entry (the Cache API keeps GETs
-// only), so every entry file exports the same handler as onRequestGet and onRequestHead.
+// only), so web/_worker.js sends both the same way.
 const CACHEABLE = new Set([200, 301, 302, 404, 410]);
 export async function cached(context, render) {
   const head = context.request.method === 'HEAD';

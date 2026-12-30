@@ -3,7 +3,7 @@
 // Lead mention's, when it is http(s).
 import { boardPath, langPrefix, oneLine, num, patchWord, publishedDay, riskLevel, rowTags, slug, WORDS } from '../web/board.mjs';
 import { down, error, LEVELS, lookUp, MAX_DOCS, readQuery } from './check.mjs';
-import { SITE, escapeXml, failClosed, host, http, readJson, readVendors, titleOf, unavailable, whatToDo } from './shared.mjs';
+import { SITE, escapeXml, failClosed, host, http, readHeld, readJson, readVendors, titleOf, unavailable, whatToDo } from './shared.mjs';
 
 const FEED_DOC = 'board/feed.json';
 
@@ -114,7 +114,7 @@ export async function productFeedResponse(bucket, request, lang, now = Date.now(
   if (query.error) res = error(query.error);
   else {
     try {
-      const [index] = await Promise.all([readJson(bucket, 'check/index.json'), readVendors(bucket)]);
+      const [index] = await Promise.all([readHeld(bucket, 'check/index.json'), readVendors(bucket)]);
       if (!index) throw new Error('check/index.json missing');
       const since = new Date(now - query.days * 86400000).toISOString().replace('.000', '');
       const least = LEVELS.indexOf(query.min);
@@ -183,7 +183,8 @@ export const allFeedResponse = (bucket, lang) => failClosed(async () => {
 
 // bucket: the R2 binding (anything with get(key) -> { text() } or null).
 export const feedResponse = (bucket, lang) => failClosed(async () => {
-  const [doc] = await Promise.all([readJson(bucket, FEED_DOC, lang), readVendors(bucket)]);
+  // held for the other language, which readers ask for next; the Japanese twins are written into the document, so not that one
+  const [doc] = await Promise.all([lang === 'ja' ? readJson(bucket, FEED_DOC, lang) : readHeld(bucket, FEED_DOC), readVendors(bucket)]);
   if (!doc) throw new Error(`${FEED_DOC} missing`);
   return new Response(await feedXml(doc, lang), {
     headers: RSS_HEADERS,

@@ -9,7 +9,7 @@ import { CONDITIONS_OPEN, conditionPending, conditionsNote, cveRows, detailParts
 import { epssFact, epssWords, TREND_ICON } from '../web/board.mjs'; // EPSS rise
 import { SHARE_ICON, COPY_ICON, CHECK_ICON } from '../web/board.mjs'; // The Board's 공유 and 복사 buttons, drawn alike
 import { CWE_NAMES } from '../web/cwe-names.mjs';
-import { SEARCH_LANGS, SITE, SLUG, boardPath, checkSlug, escapeXml as esc, failClosed, host, http, keepBrand, p, readJson, readVendors, searchLang, strings, titleOf, ul, whatToDo } from './shared.mjs';
+import { SEARCH_LANGS, SITE, SLUG, boardPath, checkSlug, escapeXml as esc, failClosed, host, http, keepBrand, p, readHeld, readJson, readVendors, searchLang, strings, titleOf, ul, whatToDo } from './shared.mjs';
 
 const NEW_TAB = ' target="_blank" rel="noopener noreferrer"';
 // The Board's logo symbol (index.html #home) and its 틀린 내용 알리기 icon (app.mjs reportLink).
@@ -690,7 +690,7 @@ export async function pageResponse(bucket, lang, slug, now = Date.now()) {
     await readVendors(bucket); // the Product names on the page and its product links
     // The Products' counts, one read beside the page document; missing or unreadable, only the link is left out.
     // FIRST's EPSS, a file of its own beside the page, read now; missing or unreadable, left out.
-    const [others, links, epss] = await Promise.all([readJson(bucket, 'board/others.json', lang).catch(() => null),
+    const [others, links, epss] = await Promise.all([readHeld(bucket, 'board/others.json').catch(() => null),
       productPageList(doc, lang).then((pages) => pageLinks(bucket, doc, pages)), readJson(bucket, `epss/${slug}.json`).catch(() => null)]);
     return new Response(pageHtml(doc, lang, slug, others, links.pages, { ...links, frozen, epss }), {
       headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': CACHE, 'content-security-policy': PAGE_CSP },

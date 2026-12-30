@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { homeLinks } from '../edge/home.mjs';
 import { dayResponse, daysResponse, productsResponse } from '../edge/lists.mjs';
 import { PAGE_CSP } from '../edge/page.mjs';
+import worker from '../web/_worker.js';
 
 const entry = (n, extra = {}) => ({ id: `CVE-2026-${n}`, url: `https://patchticker.com/i/CVE-2026-${n}`, first_seen: '2026-11-26T02:00:00Z',
   published: '2026-11-20T00:00:00Z', level: 'high', exploited: false, cvss: 7.5, cve_count: 1, cves: [`CVE-2026-${n}`], fixed: '', title_en: `Flaw ${n}`, title_ko: `취약점 ${n}`, ...extra });
@@ -122,15 +123,14 @@ test('the home page links the newest seven days, every day and every product pag
   assert.equal(await homeLinks({ incidents: [] }, { incidents: [] }), ''); // not an index
 });
 
-// Every entry file is wired to its renderer and language, and answers HEAD as GET.
-const context = (url, method, params) => ({ request: new Request(url, { method }), env: { DATA: bucket(DOCS) }, params, waitUntil: () => {} });
-test('the nine list entry files answer GET and HEAD alike in their language', async () => {
+// Every list address is wired to its renderer and language, and answers HEAD as GET.
+const ask = (url, method) => worker.fetch(new Request(url, { method }), { DATA: bucket(DOCS) }, { waitUntil: () => {} });
+test('the nine list addresses answer GET and HEAD alike in their language', async () => {
   for (const [lang, pre] of [['ko', ''], ['en', 'en/'], ['ja', 'ja/']]) {
-    for (const [file, path, params] of [['d/index.js', 'd/', {}], ['d/[day].js', 'd/2026-11-26', { day: '2026-11-26' }], ['p/index.js', 'p/', {}]]) {
-      const fn = await import(`../functions/${pre}${file}`);
+    for (const path of ['d/', 'd/2026-11-26', 'p/']) {
       const url = `https://patchticker.com/${pre}${path}`;
-      const get = await fn.onRequestGet(context(url, 'GET', params));
-      const head = await fn.onRequestHead(context(url, 'HEAD', params));
+      const get = await ask(url, 'GET');
+      const head = await ask(url, 'HEAD');
       assert.equal(get.status, 200, url);
       assert.equal(head.status, 200, url);
       assert.deepEqual([...head.headers], [...get.headers], url);

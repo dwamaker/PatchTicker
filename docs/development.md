@@ -1,7 +1,7 @@
 # Development
 
 Patch Ticker is two things: the Pipeline (`pipeline/`, Python 3.13) that collects, summarizes and publishes, and the
-site (`web/`, `functions/`, `edge/`) on Cloudflare Pages. They meet only in the files of one Cloudflare R2 bucket.
+site (`web/`, `edge/`) on Cloudflare Pages. They meet only in the files of one Cloudflare R2 bucket.
 
 ## The Pipeline
 
@@ -42,16 +42,16 @@ explained beside its line in `settings.toml`. The logs are in the data folder's 
 
 ## The site
 
-No build step. `web/` is the static page. `functions/` holds the Cloudflare Pages Functions (Incident pages, lists,
-feeds, sitemaps, link-preview images and `/api/check`), which share the code in `edge/` and read the bucket through a
-binding named `DATA`. `/api/check` uses a Workers AI binding named `AI` to guess a product name it does not know; without
+No build step. `web/` is the static page. `web/_worker.js` is the site's one Cloudflare Function (Incident pages,
+lists, feeds, sitemaps, link-preview images and `/api/check`): it picks the renderer in `edge/` by the address, and they
+read the bucket through a binding named `DATA`. `web/_routes.json` lists the addresses that reach it. `/api/check` uses a Workers AI binding named `AI` to guess a product name it does not know; without
 the binding it answers without guesses.
 
 ```sh
 npx wrangler@4 pages deploy web --project-name <your project>
 ```
 
-Run it from the repository root, so that `functions/` is found. On `localhost` the page reads its data from `web/data/`
+Run it from the repository root. On `localhost` the page reads its data from `web/data/`
 (not in git).
 
 Tests, with Node 24:

@@ -6,7 +6,7 @@
 import { num } from '../web/board.mjs';
 import { item, CSS as PRODUCT_CSS, PRODUCT_PAGE_MIN, TEXT as PRODUCT_TEXT } from './product.mjs';
 import { alternates, clip, document, langMenu, LOCAL_TIME, note, PAGE_CSP } from './page.mjs';
-import { SITE, escapeXml as esc, failClosed, keepBrand, readJson, searchLang } from './shared.mjs';
+import { SITE, escapeXml as esc, failClosed, keepBrand, readHeld, readJson, searchLang } from './shared.mjs';
 
 export const DAY = /^\d{4}-\d{2}-\d{2}$/; // anything else never reads R2
 const PRODUCT = /^[0-9a-f]{16}$/;
@@ -111,7 +111,7 @@ export function productsHtml(index, lang) {
 
 // The index, or an error: a missing or broken index answers 503 (retried, never cached), never an empty list.
 async function readIndex(bucket) {
-  const index = await readJson(bucket, INDEX);
+  const index = await readHeld(bucket, INDEX);
   if (!index || !index.days || typeof index.days !== 'object' || Array.isArray(index.days) || !Array.isArray(index.products)) throw new Error(`${INDEX} unusable`);
   return index;
 }

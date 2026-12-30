@@ -3,7 +3,7 @@
 // newer app.mjs after a deploy); only the link list is, for 300 seconds.
 import { num } from '../web/board.mjs';
 import { DAY } from './lists.mjs';
-import { escapeXml, readJson, SITE } from './shared.mjs';
+import { escapeXml, readHeld, readJson, SITE } from './shared.mjs';
 
 const MARKER = '<!--home-links-->';
 // The machine-readable entry points, for a program that reads the home page's headers. Registered relation types only
@@ -109,7 +109,7 @@ async function links(context, lang) {
     const key = new Request(new URL(`${LINKS_KEY}/${lang}`, context.request.url));
     const hit = cache && await cache.match(key);
     if (hit) return await hit.text();
-    const lists = await readJson(context.env.DATA, 'lists/index.json');
+    const lists = await readHeld(context.env.DATA, 'lists/index.json');
     if (!lists) throw new Error('lists/index.json missing');
     const incidents = [];
     for (const [day] of (days(lists) || []).slice(0, DAYS_LINKED)) { // newest days until RECENT; a day holds ~70

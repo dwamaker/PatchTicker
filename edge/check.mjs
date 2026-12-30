@@ -3,7 +3,7 @@
 // check/p/<slug>.json per Product; this reads the index and the asked Products only. Nothing about a request is
 // logged or stored, and the edge cache is not used, so asked names are kept nowhere.
 import { productKey, SEARCH_ALIASES } from '../web/board.mjs';
-import { readJson, readVendors } from './shared.mjs';
+import { readHeld, readJson, readVendors } from './shared.mjs';
 
 const MAX_NAMES = 30;
 export const MAX_DOCS = 40; // product documents read for one request (also the products feed, edge/feed.mjs)
@@ -104,7 +104,7 @@ const byRisk = (a, b) => (b.exploited - a.exploited) || (LEVELS.indexOf(b.level)
 // ai: the Workers AI binding, or undefined to answer without guesses.
 async function answer(bucket, query, now, ai) {
   // the vendors first: an asked name is keyed with them, as the Publisher keyed the index
-  const [index, status] = await Promise.all([readJson(bucket, 'check/index.json'),
+  const [index, status] = await Promise.all([readHeld(bucket, 'check/index.json'),
     readJson(bucket, 'status.json').catch(() => null), readVendors(bucket)]);
   if (!index) return down();
   const since = new Date(now - query.days * 86400000).toISOString().replace('.000', '');

@@ -1266,7 +1266,9 @@ const DETAILS = [['attack', [attackUnit, otherVersionSentences]], ['types', [cwe
 const CUT_FIRST = [otherVersionSentences, scoreSentences];
 export const DETAILS_MAX = 10;
 // A mark in a document's text would read as the code's (a forged <strong>): every string of it loses them first.
-const unmarked = (x) => (x == null ? x : JSON.parse(JSON.stringify(x, (key, v) => (typeof v === 'string' ? v.replace(MARKS, '') : v))));
+// Almost no text holds one, so the marks are looked for first; without one the text is read as it is, never changed.
+const unmarked = (x) => (x == null || JSON.stringify(x).search(MARKS) < 0 ? x
+  : JSON.parse(JSON.stringify(x), (key, v) => (typeof v === 'string' ? v.replace(MARKS, '') : v)));
 // epss: the page's epss/<slug>.json, or null; cweLocal: web/cwe-names.mjs's table, or null (the Board's, until loaded).
 // [{key, label, units}], an empty group left out; a unit is a sentence or the distribution unit (distroUnit), its
 // values marked (strong, unbroken, judge) for edge/page.mjs.
@@ -1444,11 +1446,11 @@ export const langPrefix = (lang) => (lang === 'ko' ? '' : `/${lang}`);
 // Japanese browser at / gets Japanese (no search engine renders in Japanese).
 export const boardPath = (lang) => (lang === 'en' ? '/en/' : '/');
 export const boardLang = (path, browser) => (path === '/en/' ? 'en' : String(browser || '').toLowerCase().startsWith('ja') ? 'ja' : 'ko');
-// A JSON.parse reviver for the documents a Japanese page reads (the Board and the edge use it only then: it makes a parse
-// ~5x slower): an object with Korean and English twins and no Japanese one (a Summary, its quick title, a product's
+// A JSON.parse reviver for the documents a Japanese page reads (the Board uses it only then: it makes a parse ~5x slower;
+// the edge parses plainly and calls giveJapanese): an object with Korean and English twins and no Japanese one (a Summary, its quick title, a product's
 // names, a CVE line) gets the English as its Japanese, so each reader's `x[lang]` finds text without a language step.
 export const withJapanese = (_, v) => (v && typeof v === 'object' && !Array.isArray(v) && 'ko' in v && 'en' in v && !('ja' in v) ? { ...v, ja: v.en } : v);
-// The same twins given in place to a document parsed without the reviver: a Board that turns Japanese after loading.
+// The same twins given in place to a document parsed without the reviver: a Board that turns Japanese after loading, the edge.
 export function giveJapanese(v) {
   if (!v || typeof v !== 'object') return v;
   for (const k in v) giveJapanese(v[k]);

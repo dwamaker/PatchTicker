@@ -655,7 +655,7 @@ test('every operating system of an Incident stays in the 제품 line of the page
   assert.ok(seen > 10, String(seen));
 });
 
-// The source cannot bring it back either: no code under edge/ or functions/ names an Easy field or helper, and no
+// The source cannot bring it back either: no code under edge/ nor the Worker names an Easy field or helper, and no
 // string of their word tables ends in "!".
 const files = (dir) => readdirSync(new URL(`../${dir}/`, import.meta.url)).flatMap((n) => {
   const path = `${dir}/${n}`;
@@ -663,9 +663,9 @@ const files = (dir) => readdirSync(new URL(`../${dir}/`, import.meta.url)).flatM
 });
 // Comments out (a block, or // after a line start or a space: never the // of an address in a string).
 const code = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
-test('no file under edge/ or functions/ names an Easy field or helper, or ends a string in "!"', () => {
-  const all = [...files('edge'), ...files('functions')];
-  assert.ok(all.length > 20, all.join(' '));
+test('no file under edge/ nor the Worker names an Easy field or helper, or ends a string in "!"', () => {
+  const all = [...files('edge'), 'web/_worker.js'];
+  assert.ok(all.length > 8, all.join(' '));
   for (const path of all) {
     const text = code(path);
     assert.doesNotMatch(text, /\beasy/i, path);
